@@ -1,0 +1,4 @@
+{
+  "dataRoot": "/var/lib/ark",
+  "runtimeExecutable": "crun"
+}

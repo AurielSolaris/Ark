@@ -1,0 +1,5 @@
+#!/bin/sh
+
+launcher=$(readlink -f -- "$0") || exit 1
+root=${launcher%/*}
+exec runescript run --module-dir "$root" "$root/cli/main.rsc" "$@"
