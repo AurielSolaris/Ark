@@ -23,6 +23,24 @@ The development CLI runs on the RuneScript VM. With `runescript` on your `PATH`,
 
 The check validates the file's structure and values without creating a data directory or probing the runtime. It returns status 1 for a file or validation error and status 2 for invalid CLI usage.
 
+## Local control
+
+`serve` and `ping` require a Linux RuneScript VM with `std:socket`. Put that build of `runescript` on your `PATH`. With `XDG_RUNTIME_DIR` set, both commands use `$XDG_RUNTIME_DIR/ark.sock`.
+
+```sh
+# Terminal 1
+./ark serve
+
+# Terminal 2
+./ark ping
+```
+
+A successful ping prints `pong`. Use `--socket /absolute/path/ark.sock` on both commands to select another socket in a directory you control. Ark restricts access to the socket to its owner and checks the peer's effective user ID on both ends.
+
+Stop the foreground server with Ctrl+C. RuneScript closes the listener when the process exits. The socket pathname can remain on disk. Once the server has stopped, remove its socket file before starting another server at the same path.
+
+See the [local control guide](docs/guides/local-control.md) for VM build instructions, verification commands, and the module boundaries.
+
 Host libc qualification is deferred pending RuneScript support for external libc.
 
 ARK is licensed under the [Apache License, Version 2.0](LICENSE).

@@ -6,9 +6,11 @@ use "std:json";
 use "std:process";
 
 private void printHelp() {
-    trace("Usage: ark [--help | --version | config check FILE]");
+    trace("Usage: ark [--help | --version | COMMAND]");
     trace("");
     trace("  config check FILE  Validate a JSON configuration and print effective settings.");
+    trace("  serve [--socket PATH]  Run the foreground control server.");
+    trace("  ping  [--socket PATH]  Check that the control server is responding.");
 }
 
 protected int main() {

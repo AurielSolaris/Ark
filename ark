@@ -2,4 +2,15 @@
 
 launcher=$(readlink -f -- "$0") || exit 1
 root=${launcher%/*}
-exec runescript run --module-dir "$root" "$root/cli/main.rsc" "$@"
+
+entry=main.rsc
+case ${1-} in
+    serve|ping)
+        umask 077
+        ARK_IPC_UID=$(id -u) || exit 1
+        export ARK_IPC_UID
+        entry=control.rsc
+        ;;
+esac
+
+exec runescript run --module-dir "$root" "$root/cli/$entry" "$@"
