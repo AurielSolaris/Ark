@@ -1,5 +1,9 @@
 # ARK
 
+<p align="center">
+  <img src="logo/ark-256.png" alt="Ark logo" width="160">
+</p>
+
 ARK is a Linux container engine in development.
 
 The development CLI runs on the RuneScript VM. With `runescript` on your `PATH`, run:
