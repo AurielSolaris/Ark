@@ -3,10 +3,12 @@ package main;
 use "./cli/control_options.rsc";
 use "./ipc/client.rsc";
 use "./ui/dashboard.rsc";
+use "./ui/glass.rsc";
 use "rune:ui";
 use "rune:ui/desktop";
 use "std:io";
 use "std:process";
+use "std:string";
 
 private class ControlStatus {
     private string endpoint;
@@ -26,24 +28,26 @@ private class ControlStatus {
             client.ping(this.endpoint, this.uid);
             this.status = "Online";
             this.detail = "The control server is responding.";
-            this.accent = ui.rgba(88, 225, 179, 255);
+            this.accent = ui.rgba(0, 126, 95, 255);
         } catch (Error error) {
             this.status = "Unavailable";
             this.detail = error.message;
-            this.accent = ui.rgba(255, 180, 110, 255);
+            if (string.hasSuffix(error.message, "connect: no such file or directory") ||
+                string.hasSuffix(error.message, "connect: connection refused")) {
+                this.detail = "Run ark serve with this socket, then refresh.";
+            }
+            this.accent = ui.rgba(173, 85, 17, 255);
         }
     }
 
     public ui.Node view() {
-        return dashboard.view(this.endpoint, this.status, this.detail, this.accent, this.refresh);
+        return dashboard.statusView(this.status, this.detail, this.accent);
     }
 }
 
-private ui.PixelFrame render(ui.Node root, int width, int height) {
-    ui.PixelFrame frame = ui.renderRGBA(root, width, height, ui.rgba(13, 19, 25, 255));
-    if (frame.error != "") {
-        throw new Error(frame.error);
-    }
+private Array<uint8> renderStatus(ControlStatus status, ui.Bounds area, int width, Array<uint8> backing) {
+    Array<uint8> frame = backing.slice(0, backing.length);
+    glass.paint(status.view(), area, width, frame);
     return frame;
 }
 
@@ -51,11 +55,15 @@ private void openDashboard(string endpoint, uint32 uid) {
     int width = 820;
     int height = 312;
     ControlStatus status = new ControlStatus(endpoint, uid);
-    ui.Node root = status.view();
-    ui.PixelFrame frame = render(root, width, height);
+    ui.Node root = dashboard.view(endpoint, status.refresh);
+    dashboard.Regions regions = dashboard.regions(root, width, height);
+    Array<uint8> backing = glass.surface(width, height, regions.refresh, regions.panel);
+    ui.Bounds viewport = ui.Bounds{x: 0, y: 0, width: width, height: height, parent: -1};
+    glass.paint(root, viewport, width, backing);
+    Array<uint8> frame = renderStatus(status, regions.status, width, backing);
     try {
         while (true) {
-            ui.InputEvent event = ui.inputEvent(desktop.frame("Ark", width, height, frame.rgba));
+            ui.InputEvent event = ui.inputEvent(desktop.frame("Ark", width, height, frame));
             if (event.kind == "close") {
                 break;
             }
@@ -68,8 +76,7 @@ private void openDashboard(string endpoint, uint32 uid) {
             } else {
                 continue;
             }
-            root = status.view();
-            frame = render(root, width, height);
+            frame = renderStatus(status, regions.status, width, backing);
         }
     } finally {
         desktop.close();

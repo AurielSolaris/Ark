@@ -1,27 +1,19 @@
 package main;
 
 use "./config/settings.rsc";
+use "./cli/help.rsc";
 use "std:io";
 use "std:json";
 use "std:process";
 
-private void printHelp() {
-    trace("Usage: ark [--help | --version | COMMAND]");
-    trace("");
-    trace("  config check FILE  Validate a JSON configuration and print effective settings.");
-    trace("  serve [--socket PATH]  Run the foreground control server.");
-    trace("  ping  [--socket PATH]  Check that the control server is responding.");
-    trace("  ui    [--socket PATH]  Open the Ark desktop dashboard.");
-}
-
 protected int main() {
     Array<string> args = process.args();
     if (args.length == 0 || (args.length == 1 && (args[0] == "--help" || args[0] == "-h"))) {
-        printHelp();
+        help.printHelp();
         return 0;
     }
     if (args.length == 1 && args[0] == "--version") {
-        trace("ark 0.1.0-dev");
+        help.printVersion();
         return 0;
     }
     if (args[0] == "config") {

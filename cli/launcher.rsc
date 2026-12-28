@@ -1,0 +1,125 @@
+package launcher;
+
+use "./cli/help.rsc";
+use "std:process";
+
+private int launchVM(int entry) __C__x86_64 {
+    #include <errno.h>
+    #include <limits.h>
+    #include <stdio.h>
+    #include <stdlib.h>
+    #include <string.h>
+    #include <sys/stat.h>
+    #include <unistd.h>
+
+    char root[PATH_MAX];
+    ssize_t size = readlink("/proc/self/exe", root, sizeof(root) - 1);
+    if (size < 0 || (size_t)size >= sizeof(root) - 1) {
+        fputs("ark: could not locate the launcher\n", stderr);
+        return 1;
+    }
+    root[size] = '\0';
+    *strrchr(root, '/') = '\0';
+
+    const char *file = "main.rsc";
+    if (entry != 0) {
+        char uid[32];
+        snprintf(uid, sizeof(uid), "%lu", (unsigned long)geteuid());
+        if (setenv("ARK_IPC_UID", uid, 1) != 0) {
+            perror("ark: set launcher environment");
+            return 1;
+        }
+        umask(077);
+        file = entry == 1 ? "control.rsc" : "ui.rsc";
+    }
+
+    char source[PATH_MAX];
+    int length = snprintf(source, sizeof(source), "%s/cli/%s", root, file);
+    if (length < 0 || (size_t)length >= sizeof(source)) {
+        fputs("ark: RuneScript entry point path is too long\n", stderr);
+        return 1;
+    }
+    FILE *arguments = fopen("/proc/self/cmdline", "r");
+    if (!arguments) {
+        perror("ark: open process arguments");
+        return 1;
+    }
+
+    // Inline C accepts scalar values. Read the original NUL-delimited argv
+    // here so arguments cross the exec boundary without shell parsing.
+    char *arg = NULL;
+    size_t argCapacity = 0;
+    int status = 1;
+    size_t count = 5;
+    size_t capacity = 16;
+    char **command = calloc(capacity, sizeof(*command));
+    if (!command) {
+        perror("ark: allocate process arguments");
+        goto done;
+    }
+    command[0] = "runescript";
+    command[1] = "run";
+    command[2] = "--module-dir";
+    command[3] = root;
+    command[4] = source;
+
+    if (getdelim(&arg, &argCapacity, '\0', arguments) < 0) {
+        fputs("ark: could not read launcher arguments\n", stderr);
+        goto done;
+    }
+    while (getdelim(&arg, &argCapacity, '\0', arguments) >= 0) {
+        if (count + 1 == capacity) {
+            size_t nextCapacity = capacity * 2;
+            char **next = realloc(command, nextCapacity * sizeof(*command));
+            if (!next) {
+                perror("ark: allocate process arguments");
+                goto done;
+            }
+            command = next;
+            capacity = nextCapacity;
+        }
+        command[count++] = arg;
+        arg = NULL;
+        argCapacity = 0;
+    }
+    if (!feof(arguments)) {
+        perror("ark: read process arguments");
+        goto done;
+    }
+
+    command[count] = NULL;
+    fclose(arguments);
+    arguments = NULL;
+    execvp(command[0], command);
+    int failure = errno;
+    perror("ark: launch runescript");
+    status = failure == ENOENT ? 127 : 126;
+
+done:
+    free(arg);
+    for (size_t i = 5; i < count; ++i) {
+        free(command[i]);
+    }
+    free(command);
+    if (arguments) fclose(arguments);
+    return status;
+};
+
+protected int main() {
+    Array<string> args = process.args();
+    if (args.length == 0 || (args.length == 1 && (args[0] == "--help" || args[0] == "-h"))) {
+        help.printHelp();
+        return 0;
+    }
+    if (args.length == 1 && args[0] == "--version") {
+        help.printVersion();
+        return 0;
+    }
+    if (args[0] == "serve" || args[0] == "ping") {
+        return launchVM(1);
+    }
+    if (args[0] == "ui") {
+        return launchVM(2);
+    }
+    return launchVM(0);
+}

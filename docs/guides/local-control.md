@@ -8,11 +8,14 @@ go build -o "$runescript_bin/runescript" ./cmd/runescript
 export PATH="$runescript_bin:$PATH"
 ```
 
-From the ARK checkout, check both entry points.
+From the ARK checkout, check the entry points and build the Linux x86-64 launcher.
 
 ```sh
+runescript check -Werror --module-dir . cli/launcher.rsc
 runescript check -Werror --module-dir . cli/main.rsc
 runescript check -Werror --module-dir . cli/control.rsc
+runescript build --target native --arch x86-64 --externlibc=gnu -o ark cli/launcher.rsc
+python3 -B -m unittest discover -s tests/integration
 ```
 
 ## Run a smoke test
@@ -36,6 +39,6 @@ Stop the foreground server with Ctrl+C. Once it has exited, remove its socket fi
 
 ## Module boundaries
 
-- `cli/control.rsc` parses arguments and connects the supervisor to the Unix socket adapter. The launcher selects this entry point for `serve` and `ping`, so the base CLI can still run on a VM that lacks `std:socket`.
+- `cli/launcher.rsc` provides native help, version, and command routing. The launcher selects `cli/control.rsc` for `serve` and `ping` and hands the original arguments to the VM. The control entry point parses arguments and connects the supervisor to the Unix socket adapter.
 - `ipc/unix_transport.rsc` owns connections, checks the effective user ID of both peers, and exchanges one frame in each direction. Each frame is capped at 128 bytes and ends when its sender shuts down the write side. Each exchange has a two-second timeout. The server handles one connection at a time.
 - `ipc/protocol.rsc` defines the versioned wire messages. `supervisor/control.rsc` handles the request through a `string(string)` callback. It replies to `ARK/1 PING` with `ARK/1 PONG`. The CLI connects another transport by supplying the same handler.

@@ -6,13 +6,18 @@
 
 ARK is a Linux container engine in development.
 
-The development CLI runs on the RuneScript VM. With `runescript` on your `PATH`, run:
+## Build and run
+
+Build the Linux x86-64 launcher from the repository root with RuneScript, NASM, and a C toolchain.
 
 ```sh
+runescript build --target native --arch x86-64 --externlibc=gnu -o ark cli/launcher.rsc
 ./ark --help
 ./ark --version
 ./ark config check config/example.json
 ```
+
+`ark` is a native executable. Help and version run directly. Commands that use configuration, Unix sockets, or desktop UI load their RuneScript modules through the VM on your `PATH`. Keep the launcher at the repository root so it can locate those modules.
 
 `config check` reads the supplied JSON file and prints the effective settings. A minimal file contains `{}`. The current settings are:
 
@@ -47,6 +52,6 @@ Run `./ark ui` from an X11 or XWayland session with an OpenGL-enabled RuneScript
 
 The dashboard uses the same socket as `ark ping`. You can also launch it with `./ark ui --socket /absolute/path/ark.sock`. See the [desktop guide](docs/guides/desktop.md) for the RuneScript build command and a two-terminal example.
 
-Host libc qualification is deferred pending RuneScript support for external libc.
+The development launcher is built for x86-64 glibc. ARK's full host libc qualification is pending.
 
 ARK is licensed under the [Apache License, Version 2.0](LICENSE).

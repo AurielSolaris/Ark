@@ -10,11 +10,14 @@ CGO_ENABLED=1 go build -tags runescript_ui_gl -o "$runescript_bin/runescript" ./
 export PATH="$runescript_bin:$PATH"
 ```
 
-From the Ark checkout, start a [control server](local-control.md) in one terminal and open the dashboard in another terminal that has the desktop VM on its `PATH`.
+From the Ark checkout, build the native launcher, then start a [control server](local-control.md).
 
 ```sh
+runescript build --target native --arch x86-64 --externlibc=gnu -o ark cli/launcher.rsc
 ./ark serve
 ```
+
+Open the dashboard in another terminal with the desktop VM on its `PATH`.
 
 ```sh
 ./ark ui
@@ -24,4 +27,4 @@ The dashboard displays the socket location and whether it received a valid reply
 
 Both commands use `$XDG_RUNTIME_DIR/ark.sock` by default. To choose another socket, pass the same `--socket /absolute/path/ark.sock` to both.
 
-The dashboard layout lives in `ui/dashboard.rsc`. The desktop entry point handles window events and uses the same control client as `ark ping`.
+The dashboard layout lives in `ui/dashboard.rsc`, and `ui/glass.rsc` renders the azure backdrop and refractive Refresh button. The desktop entry point handles window events and uses the same control client as `ark ping`.
