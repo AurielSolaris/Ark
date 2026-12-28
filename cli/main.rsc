@@ -11,6 +11,7 @@ private void printHelp() {
     trace("  config check FILE  Validate a JSON configuration and print effective settings.");
     trace("  serve [--socket PATH]  Run the foreground control server.");
     trace("  ping  [--socket PATH]  Check that the control server is responding.");
+    trace("  ui    [--socket PATH]  Open the Ark desktop dashboard.");
 }
 
 protected int main() {

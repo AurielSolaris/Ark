@@ -41,6 +41,12 @@ Stop the foreground server with Ctrl+C. RuneScript closes the listener when the 
 
 See the [local control guide](docs/guides/local-control.md) for VM build instructions, verification commands, and the module boundaries.
 
+## Desktop dashboard
+
+Run `./ark ui` from an X11 or XWayland session with an OpenGL-enabled RuneScript build on your `PATH`. The dashboard checks the local control server at startup. Click **Refresh** or press Enter to check again.
+
+The dashboard uses the same socket as `ark ping`. You can also launch it with `./ark ui --socket /absolute/path/ark.sock`. See the [desktop guide](docs/guides/desktop.md) for the RuneScript build command and a two-terminal example.
+
 Host libc qualification is deferred pending RuneScript support for external libc.
 
 ARK is licensed under the [Apache License, Version 2.0](LICENSE).

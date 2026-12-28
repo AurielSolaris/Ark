@@ -5,11 +5,14 @@ root=${launcher%/*}
 
 entry=main.rsc
 case ${1-} in
-    serve|ping)
+    serve|ping|ui)
         umask 077
         ARK_IPC_UID=$(id -u) || exit 1
         export ARK_IPC_UID
         entry=control.rsc
+        if [ "$1" = ui ]; then
+            entry=ui.rsc
+        fi
         ;;
 esac
 
