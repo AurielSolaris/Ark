@@ -22,7 +22,9 @@ private int launchVM(int entry) __C__x86_64 {
     *strrchr(root, '/') = '\0';
 
     const char *file = "main.rsc";
-    if (entry != 0) {
+    if (entry == 3) {
+        file = "runtime.rsc";
+    } else if (entry != 0) {
         char uid[32];
         snprintf(uid, sizeof(uid), "%lu", (unsigned long)geteuid());
         if (setenv("ARK_IPC_UID", uid, 1) != 0) {
@@ -120,6 +122,9 @@ protected int main() {
     }
     if (args[0] == "ui") {
         return launchVM(2);
+    }
+    if (args[0] == "runtime") {
+        return launchVM(3);
     }
     return launchVM(0);
 }

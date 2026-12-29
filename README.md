@@ -17,7 +17,7 @@ runescript build --target native --arch x86-64 --externlibc=gnu -o ark cli/launc
 ./ark config check config/example.json
 ```
 
-`ark` is a native executable. Help and version run directly. Commands that use configuration, Unix sockets, or desktop UI load their RuneScript modules through the VM on your `PATH`. Keep the launcher at the repository root so it can locate those modules.
+`ark` is a native executable. Help and version run directly. The other commands load their RuneScript modules through the VM on your `PATH`. Keep the launcher at the repository root so it can locate those modules.
 
 `config check` reads the supplied JSON file and prints the effective settings. A minimal file contains `{}`. The current settings are:
 
@@ -45,6 +45,10 @@ A successful ping prints `pong`. Use `--socket /absolute/path/ark.sock` on both 
 Stop the foreground server with Ctrl+C. RuneScript closes the listener when the process exits. The socket pathname can remain on disk. Once the server has stopped, remove its socket file before starting another server at the same path.
 
 See the [local control guide](docs/guides/local-control.md) for VM build instructions, verification commands, and the module boundaries.
+
+## Local OCI smoke test
+
+Use `ark runtime smoke [--config FILE] ROOTFS COMMAND [ARG...]` to run a foreground fixture with `crun`. Ark generates a temporary OCI bundle and cleans it up after the runtime exits. The [runtime guide](docs/guides/runtime-smoke.md) includes a complete example with an unprivileged user namespace.
 
 ## Desktop dashboard
 

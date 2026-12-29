@@ -56,6 +56,7 @@ class LauncherTest(unittest.TestCase):
             ("control.rsc", ["serve", "--socket", "/tmp/a $b.sock"]),
             ("control.rsc", ["ping", "--socket", ""]),
             ("ui.rsc", ["ui", "--socket", "/tmp/a'b.sock"]),
+            ("runtime.rsc", ["runtime", "smoke", "/tmp/root fs", "/probe", "a b"]),
         ):
             with self.subTest(command=args[0]):
                 result = self.invoke(*args, launcher=link)
@@ -63,7 +64,7 @@ class LauncherTest(unittest.TestCase):
                 forwarded, uid, mask = json.loads(result.stdout)
                 self.assertEqual(forwarded, ["run", "--module-dir", str(ROOT),
                                              str(ROOT / "cli" / entry), *args])
-                if entry != "main.rsc":
+                if entry in ("control.rsc", "ui.rsc"):
                     self.assertEqual((uid, mask), (str(os.geteuid()), 0o077))
 
     def test_missing_vm_reports_an_exec_error(self):

@@ -7,6 +7,7 @@ public void printHelp() {
     trace("  serve [--socket PATH]  Run the foreground control server.");
     trace("  ping  [--socket PATH]  Check that the control server is responding.");
     trace("  ui    [--socket PATH]  Open the Ark desktop dashboard.");
+    trace("  runtime smoke [--config FILE] ROOTFS COMMAND [ARG...]  Run a local OCI fixture.");
 }
 
 public void printVersion() {

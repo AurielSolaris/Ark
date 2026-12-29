@@ -9,14 +9,19 @@ public struct Settings {
     string runtimeExecutable;
 }
 
+public Settings defaults() {
+    return Settings{dataRoot: "/var/lib/ark", runtimeExecutable: "crun"};
+}
+
 public Settings loadSettings(string filename) {
     json.Value document = json.parse(fs.readFile(filename));
     if (json.kind(document) != "object") {
         throw new ArgumentError("configuration must be a JSON object");
     }
 
-    string dataRoot = "/var/lib/ark";
-    string runtimeExecutable = "crun";
+    Settings initial = defaults();
+    string dataRoot = initial.dataRoot;
+    string runtimeExecutable = initial.runtimeExecutable;
     for each (string key in json.keys(document)) {
         if (key != "dataRoot" && key != "runtimeExecutable") {
             throw new ArgumentError("unknown setting " + json.stringify(json.fromString(key)));
