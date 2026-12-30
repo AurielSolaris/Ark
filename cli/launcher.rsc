@@ -26,6 +26,10 @@ private int launchVM(int entry) __C__x86_64 {
         file = "runtime.rsc";
     } else if (entry == 4) {
         file = "compose.rsc";
+    } else if (entry == 5) {
+        file = "image.rsc";
+    } else if (entry == 6) {
+        file = "container.rsc";
     } else if (entry != 0) {
         char uid[32];
         snprintf(uid, sizeof(uid), "%lu", (unsigned long)geteuid());
@@ -37,7 +41,7 @@ private int launchVM(int entry) __C__x86_64 {
         file = entry == 1 ? "control.rsc" : "ui.rsc";
     }
 
-    if (entry == 2 || entry == 4) {
+    if (entry == 2 || entry == 4 || entry == 5) {
         char helper[PATH_MAX];
         int size = snprintf(helper, sizeof(helper), "%s/ark-compose", root);
         if (size < 0 || (size_t)size >= sizeof(helper)) {
@@ -49,7 +53,7 @@ private int launchVM(int entry) __C__x86_64 {
             return 1;
         }
     }
-    if (entry == 3 || entry == 4) {
+    if (entry == 3 || entry == 4 || entry == 6) {
         char uid[32], gid[32];
         snprintf(uid, sizeof(uid), "%lu", (unsigned long)geteuid());
         snprintf(gid, sizeof(gid), "%lu", (unsigned long)getegid());
@@ -152,6 +156,12 @@ protected int main() {
     }
     if (args[0] == "compose") {
         return launchVM(4);
+    }
+    if (args[0] == "image") {
+        return launchVM(5);
+    }
+    if (args[0] == "container" || args[0] == "ps") {
+        return launchVM(6);
     }
     return launchVM(0);
 }

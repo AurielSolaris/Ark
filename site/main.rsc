@@ -14,7 +14,7 @@ public Element App() {
                     </a>
                     <nav aria-label="Main navigation">
                         <a href="#quickstart">Quickstart</a>
-                        <a href="#tools">Tools</a>
+                        <a href="./docs/index.html">Documentation</a>
                         <a class="source-link" href="https://github.com/AurielSolaris/Ark">GitHub <span aria-hidden="true">↗</span></a>
                     </nav>
                 </div>
@@ -26,7 +26,7 @@ public Element App() {
                         <div class="hero-copy">
                             <p class="kicker"><span aria-hidden="true"></span> In development</p>
                             <h1 id="intro-title">A Linux<br /><em>container engine.</em></h1>
-                            <p class="hero-description">Build the open-source launcher, check a configuration, and talk to Ark’s local control server.</p>
+                            <p class="hero-description">Run an image-based Compose service, reuse its OCI layers, and see container state from the desktop.</p>
                             <a class="button" href="#quickstart">Get started <span aria-hidden="true">↓</span></a>
                         </div>
                     </div>
@@ -36,7 +36,7 @@ public Element App() {
                         <h2 id="quickstart-title">Build Ark locally.</h2>
                         <p>From the Ark checkout, use RuneScript, NASM, and a C toolchain to build the Linux x86-64 launcher.</p>
                         <div class="build-command" aria-label="Build command"><code>runescript build --target native --arch x86-64 --externlibc=gnu -o ark cli/launcher.rsc</code></div>
-                        <a class="text-link" href="https://github.com/AurielSolaris/Ark#build-and-run">Read the build instructions <span aria-hidden="true">↗</span></a>
+                        <a class="text-link" href="./docs/guides/getting-started.html">Read the build instructions <span aria-hidden="true">↗</span></a>
                     </div>
                     <div class="terminal">
                         <div class="terminal-heading">
@@ -45,13 +45,18 @@ public Element App() {
                         </div>
                         <fieldset class="examples">
                             <legend class="visually-hidden">Choose a command example</legend>
-                            <input class="visually-hidden" type="radio" name="example" id="example-version" checked="checked" aria-controls="output-version" />
+                            <input class="visually-hidden" type="radio" name="example" id="example-version" aria-controls="output-version" />
                             <input class="visually-hidden" type="radio" name="example" id="example-config" aria-controls="output-config" />
                             <input class="visually-hidden" type="radio" name="example" id="example-ping" aria-controls="output-ping" />
+                            <input class="visually-hidden" type="radio" name="example" id="example-compose" checked="checked" aria-controls="output-compose" />
                             <div class="example-labels">
+                                <label for="example-compose">Run Node.js</label>
                                 <label for="example-version">Version</label>
                                 <label for="example-config">Check config</label>
                                 <label for="example-ping">Ping server</label>
+                            </div>
+                            <div class="example" id="output-compose">
+                                <div class="transcript"><code><span class="comment"># With crun installed</span><span class="command"><span aria-hidden="true">$ </span>go -C modules/compose build -o ../../ark-compose .</span><span class="command"><span aria-hidden="true">$ </span>./ark compose run tests/fixtures/node-toolchain/compose.yaml</span><span>v24.24.0</span></code></div>
                             </div>
                             <div class="example" id="output-version">
                                 <div class="transcript"><code><span class="command"><span aria-hidden="true">$ </span>./ark --version</span><span>ark 0.1.0-dev</span></code></div>
@@ -73,19 +78,37 @@ public Element App() {
                                 <code>ark config check</code>
                                 <h3>Configuration</h3>
                                 <p>Validate a JSON file and print the effective data path and runtime settings.</p>
-                                <a class="text-link" href="https://github.com/AurielSolaris/Ark#build-and-run">Configuration defaults <span aria-hidden="true">↗</span></a>
+                                <a class="text-link" href="./docs/guides/getting-started.html">Configuration defaults <span aria-hidden="true">↗</span></a>
                             </li>
                             <li>
                                 <code>ark serve · ark ping</code>
                                 <h3>Local control</h3>
                                 <p>Start the foreground server and check its response over a Unix socket.</p>
-                                <a class="text-link" href="https://github.com/AurielSolaris/Ark/blob/main/docs/guides/local-control.md">Local control guide <span aria-hidden="true">↗</span></a>
+                                <a class="text-link" href="./docs/guides/local-control.html">Local control guide <span aria-hidden="true">↗</span></a>
                             </li>
                             <li>
                                 <code>ark ui</code>
                                 <h3>Desktop dashboard</h3>
-                                <p>Check the same server from Ark’s desktop dashboard on X11 or XWayland.</p>
-                                <a class="text-link" href="https://github.com/AurielSolaris/Ark/blob/main/docs/guides/desktop.md">Desktop guide <span aria-hidden="true">↗</span></a>
+                                <p>See foreground containers and cached images, and request a graceful stop from X11 or XWayland.</p>
+                                <a class="text-link" href="./docs/guides/desktop.html">Desktop guide <span aria-hidden="true">↗</span></a>
+                            </li>
+                            <li>
+                                <code>ark compose run</code>
+                                <h3>Compose workloads</h3>
+                                <p>Run one foreground service with rootless crun. Try the pinned Alpine image to run Node.js 24.24.0.</p>
+                                <a class="text-link" href="./docs/guides/compose.html">Compose guide <span aria-hidden="true">↗</span></a>
+                            </li>
+                            <li>
+                                <code>ark image ls</code>
+                                <h3>Local images</h3>
+                                <p>Inspect cached image references and reclaim space by pruning unreferenced layers.</p>
+                                <a class="text-link" href="./docs/guides/images.html">Image store guide <span aria-hidden="true">↗</span></a>
+                            </li>
+                            <li>
+                                <code>ark ps</code>
+                                <h3>Container state</h3>
+                                <p>List foreground workloads in the current session, inspect runtime state, and send SIGTERM.</p>
+                                <a class="text-link" href="./docs/guides/compose.html#inspect-a-running-container">Container commands <span aria-hidden="true">↗</span></a>
                             </li>
                         </ul>
                     </div>

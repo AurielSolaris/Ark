@@ -1,3 +1,11 @@
 {
-  "pages": { "index.html": "main.rsc" }
+  "pages": { "index.html": "main.rsc" },
+  "docs": {
+    "tree": true,
+    "content": "content",
+    "layout": "docs-layout.html",
+    "title": "Ark documentation",
+    "description": "Build Ark, run containers, and work with the image cache and desktop dashboard.",
+    "sourceURL": "https://github.com/AurielSolaris/Ark/blob/main/"
+  }
 }

@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/AurielSolaris/Ark/modules/compose/imagestore"
 	"github.com/compose-spec/compose-go/v2/cli"
 )
 
@@ -61,6 +62,25 @@ func inspect(ctx context.Context, filename string) (summary, error) {
 	return result, nil
 }
 
+func imageCommand(args []string) (any, error) {
+	store, err := imagestore.Default()
+	if err != nil {
+		return nil, err
+	}
+	switch {
+	case len(args) == 1 && args[0] == "list":
+		return store.List()
+	case len(args) == 2 && args[0] == "inspect":
+		return store.Inspect(args[1])
+	case len(args) == 2 && args[0] == "remove":
+		return store.Remove(args[1])
+	case len(args) == 1 && args[0] == "prune":
+		return store.Prune()
+	default:
+		return nil, fmt.Errorf("usage: ark-compose images list | inspect REFERENCE | remove REFERENCE | prune")
+	}
+}
+
 func main() {
 	var result any
 	var err error
@@ -68,10 +88,12 @@ func main() {
 	switch {
 	case len(os.Args) == 2:
 		result, err = inspect(ctx, os.Args[1])
+	case len(os.Args) >= 3 && os.Args[1] == "images":
+		result, err = imageCommand(os.Args[2:])
 	case len(os.Args) == 5 && os.Args[1] == "prepare":
 		result, err = prepare(ctx, os.Args[2], os.Args[3], os.Args[4])
 	default:
-		fmt.Fprintln(os.Stderr, "usage: ark-compose FILE | prepare FILE SERVICE DIRECTORY")
+		fmt.Fprintln(os.Stderr, "usage: ark-compose FILE | prepare FILE SERVICE DIRECTORY | images COMMAND")
 		os.Exit(2)
 	}
 	if err == nil {

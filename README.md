@@ -4,7 +4,7 @@
   <img src="logo/ark-256.png" alt="Ark logo" width="160">
 </p>
 
-ARK is a Linux container engine in development.
+ARK is a Linux container engine in development. It runs image-based Compose services with rootless `crun`, caches OCI layers per user, and shows foreground containers in a native desktop dashboard.
 
 [Documentation](docs/README.md) · [Build the website](site/README.md)
 
@@ -54,7 +54,7 @@ Use `ark runtime smoke [--config FILE] ROOTFS COMMAND [ARG...]` to run a foregro
 
 ## Desktop dashboard
 
-Run `./ark ui` from an X11 or XWayland session with an OpenGL-enabled RuneScript build on your `PATH`. The dashboard checks the local control server at startup. Click **Refresh** or press Enter to check again.
+Run `./ark ui` from an X11 or XWayland session with an OpenGL-enabled RuneScript build on your `PATH`. The dashboard shows local control status and a snapshot of foreground Compose containers. Switch to **Images** to see locally cached image references. Click **Refresh** or press Enter to update the current view.
 
 The dashboard uses the same socket as `ark ping`. You can also launch it with `./ark ui --socket /absolute/path/ark.sock`. See the [desktop guide](docs/guides/desktop.md) for the RuneScript build command and a two-terminal example.
 
@@ -69,10 +69,17 @@ go -C modules/compose build -o ../../ark-compose .
 ./ark compose run tests/fixtures/node-toolchain/compose.yaml
 ```
 
-Ark selects the only service automatically. The [Node.js guide](docs/guides/node-toolchain.md) explains the fixture and its expected output.
+Ark selects the only service automatically. Digest-pinned images can run offline once cached. Compose services can set `environment` and `pull_policy`. The [Node.js guide](docs/guides/node-toolchain.md) explains the fixture and its expected output. The [image store guide](docs/guides/images.md) covers persistence, inspection and reclaiming space.
+
+```sh
+./ark image ls
+./ark ps
+```
+
+`ark ps` shows the state of foreground Compose containers in the current `XDG_RUNTIME_DIR`. For a specific container, use `ark container inspect ID` or `ark container stop ID` with the full ID from that listing.
 
 Ark's planned [container task manager](docs/architecture/container-metrics.md) will show per-container CPU, memory, I/O, and process use in the desktop window.
 
 The development launcher is built for x86-64 glibc. ARK's full host libc qualification is pending.
 
-ARK is licensed under the [Apache License, Version 2.0](LICENSE).
+ARK is licensed under the [Apache License, Version 2.0](LICENSE). See the [dependency and licensing inventory](docs/architecture/dependency-licenses.md) for third-party components and redistribution obligations.

@@ -1,12 +1,12 @@
 # Ark website
 
-The landing page is authored in [RuneScript](main.rsc) using `rune:dom`. The web target prerenders the page to HTML. The command examples use native radio controls and CSS.
+The landing page uses RuneScript and `rune:dom`. The web builder prerenders the landing page and renders each Markdown file in [the repository docs](../docs/README.md) to its own page.
 
-From the repository root, build and preview the site with a RuneScript compiler that supports the web target.
+From the repository root, use Python 3 and a RuneScript compiler with web documentation tree support.
 
 ```sh
-runescript build --target web site
+python3 site/build.py
 runescript preview site/dist
 ```
 
-Open the URL printed by `preview`. The generated site lives in `site/dist`. RuneScript requires a fresh output directory, so move the previous build aside or select another path with `-o` when rebuilding.
+The build stages the site source alongside the repository Markdown so the docs have one source of truth. The output goes to `site/dist` and needs a fresh directory. Use `python3 site/build.py -o /path/to/new-output` for another build location. The site uses relative asset and navigation links so it can be served under a project path.

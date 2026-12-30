@@ -19,6 +19,24 @@ public struct Process {
     string cwd;
 }
 
+public struct Annotations {
+    string project;
+    string service;
+    string image;
+    string digest;
+}
+
+private string annotationsField(Annotations labels) {
+    if (labels.service == "") {
+        return "";
+    }
+    json.Value encoded = json.fromObject(
+        ["io.ark.compose.project", "io.ark.compose.service", "io.ark.image.reference", "io.ark.image.digest"],
+        [json.fromString(labels.project), json.fromString(labels.service),
+         json.fromString(labels.image), json.fromString(labels.digest)]);
+    return "  \"annotations\": " + json.stringify(encoded) + ",\n";
+}
+
 private string jsonStrings(Array<string> values) {
     Array<json.Value> encoded = [];
     for each (string value in values) {
@@ -27,9 +45,10 @@ private string jsonStrings(Array<string> values) {
     return json.stringify(json.fromArray(encoded));
 }
 
-private string configJSON(string rootfs, Process workload, identity.Caller ids) {
+private string configJSON(string rootfs, Process workload, identity.Caller ids, Annotations labels) {
     return "{\n"
         + "  \"ociVersion\": \"1.1.0\",\n"
+        + annotationsField(labels)
         + "  \"root\": {\"path\": " + json.stringify(json.fromString(rootfs)) + ", \"readonly\": true},\n"
         + "  \"process\": {\n"
         + "    \"terminal\": false, \"user\": {\"uid\": 0, \"gid\": 0}, \"cwd\": "
@@ -48,7 +67,7 @@ private string configJSON(string rootfs, Process workload, identity.Caller ids) 
         + "}\n";
 }
 
-public Bundle create(string rootfs, Process workload) {
+public Bundle create(string rootfs, Process workload, Annotations labels) {
     if (workload.args.length == 0 || workload.args[0] == "" || !string.hasPrefix(workload.cwd, "/")) {
         throw new ArgumentError("an executable and absolute container working directory are required");
     }
@@ -69,7 +88,7 @@ public Bundle create(string rootfs, Process workload) {
     identity.Caller ids = identity.caller();
     string directory = workspace.create();
     try {
-        fs.writeFile(path.join(directory, "config.json"), configJSON(resolved, workload, ids));
+        fs.writeFile(path.join(directory, "config.json"), configJSON(resolved, workload, ids, labels));
         return Bundle{directory: directory, id: path.basename(directory)};
     } catch (Error error) {
         workspace.remove(directory);

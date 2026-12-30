@@ -17,10 +17,11 @@ go -C modules/compose build -o ../../ark-compose .
 ./ark compose run tests/fixtures/node-toolchain/compose.yaml
 ```
 
-The fixture prints `v24.24.0`. Ark reads the YAML, pulls the pinned Alpine image, and runs Node in a user namespace. Your host must permit unprivileged user namespaces.
+The fixture prints `v24.24.0`. Ark reads the YAML, pulls or reuses the pinned Alpine image, and runs Node in a user namespace. Your host must permit unprivileged user namespaces.
 
 ## Next steps
 
 - [Inspect or run your own Compose file](compose.md).
+- [Inspect locally cached images](images.md).
 - [Start the local control server](local-control.md).
 - [Open the desktop dashboard](desktop.md).

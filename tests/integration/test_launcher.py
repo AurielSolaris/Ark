@@ -61,6 +61,10 @@ class LauncherTest(unittest.TestCase):
             ("ui.rsc", ["ui", "--compose", "tool chain.yaml"]),
             ("compose.rsc", ["compose", "inspect", "tool chain.yaml"]),
             ("compose.rsc", ["compose", "run", "tool chain.yaml"]),
+            ("image.rsc", ["image", "ls"]),
+            ("image.rsc", ["image", "inspect", "node:24-alpine"]),
+            ("container.rsc", ["ps"]),
+            ("container.rsc", ["container", "inspect", "ark-TEST"]),
             ("runtime.rsc", ["runtime", "smoke", "/tmp/root fs", "/probe", "a b"]),
         ):
             with self.subTest(command=args[0]):
@@ -71,9 +75,9 @@ class LauncherTest(unittest.TestCase):
                                              str(ROOT / "cli" / entry), *args])
                 if entry in ("control.rsc", "ui.rsc"):
                     self.assertEqual((uid, mask), (str(os.geteuid()), 0o077))
-                if entry in ("compose.rsc", "ui.rsc"):
+                if entry in ("compose.rsc", "ui.rsc", "image.rsc"):
                     self.assertEqual(helper, str(ROOT / "ark-compose"))
-                if entry in ("compose.rsc", "runtime.rsc"):
+                if entry in ("compose.rsc", "runtime.rsc", "container.rsc"):
                     self.assertEqual((run_uid, run_gid), (str(os.geteuid()), str(os.getegid())))
 
     def test_missing_vm_reports_an_exec_error(self):

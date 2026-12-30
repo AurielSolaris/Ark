@@ -4,6 +4,8 @@ use "./cli/control_options.rsc";
 use "./ipc/client.rsc";
 use "./ui/dashboard.rsc";
 use "./ui/glass.rsc";
+use "./ui/image_inventory.rsc";
+use "./ui/container_inventory.rsc";
 use "./ui/compose_window.rsc";
 use "rune:ui";
 use "rune:ui/desktop";
@@ -21,7 +23,6 @@ private class ControlStatus {
     public ControlStatus(string endpoint, uint32 uid) {
         this.endpoint = endpoint;
         this.uid = uid;
-        this.refresh();
     }
 
     public void refresh() {
@@ -46,22 +47,78 @@ private class ControlStatus {
     }
 }
 
-private Array<uint8> renderStatus(ControlStatus status, ui.Bounds area, int width, Array<uint8> backing) {
-    Array<uint8> frame = backing.slice(0, backing.length);
-    glass.paint(status.view(), area, width, frame);
-    return frame;
+private class Dashboard {
+    private ControlStatus status;
+    private inventory.Images images;
+    private containerInventory.Overview containers;
+    private bool showImages = false;
+
+    public Dashboard(string endpoint, uint32 uid) {
+        this.status = new ControlStatus(endpoint, uid);
+        this.images = new inventory.Images();
+        this.containers = new containerInventory.Overview(uid);
+        this.refresh();
+    }
+
+    public void refresh() {
+        this.status.refresh();
+        if (this.showImages) {
+            this.images.reload();
+        } else {
+            this.containers.reload();
+        }
+    }
+
+    public void openImages() {
+        this.showImages = true;
+        this.images.reload();
+    }
+
+    public void openContainers() {
+        this.showImages = false;
+        this.containers.reload();
+    }
+
+    public bool scroll(int step) {
+        if (this.showImages) {
+            return this.images.scroll(step);
+        }
+        return this.containers.scroll(step);
+    }
+
+    private ui.Node inventoryNode() {
+        if (this.showImages) {
+            return this.images.view();
+        }
+        return this.containers.view();
+    }
+
+    public bool activate(ui.Bounds area, int x, int y) {
+        if (this.showImages || x < area.x || x >= area.x + area.width ||
+            y < area.y || y >= area.y + area.height) {
+            return false;
+        }
+        return ui.activate(ui.controlAt(this.inventoryNode(), area.width, area.height, x - area.x, y - area.y));
+    }
+
+    public Array<uint8> render(dashboard.Regions regions, int width, Array<uint8> backing) {
+        Array<uint8> frame = backing.slice(0, backing.length);
+        glass.paint(this.status.view(), regions.status, width, frame);
+        glass.paint(this.inventoryNode(), regions.inventory, width, frame);
+        return frame;
+    }
 }
 
 private void openDashboard(string endpoint, uint32 uid) {
-    int width = 820;
-    int height = 312;
-    ControlStatus status = new ControlStatus(endpoint, uid);
-    ui.Node root = dashboard.view(endpoint, status.refresh);
+    int width = 960;
+    int height = 640;
+    Dashboard content = new Dashboard(endpoint, uid);
+    ui.Node root = dashboard.view(endpoint, content.refresh, content.openContainers, content.openImages);
     dashboard.Regions regions = dashboard.regions(root, width, height);
     Array<uint8> backing = glass.surface(width, height, regions.refresh, regions.panel);
     ui.Bounds viewport = ui.Bounds{x: 0, y: 0, width: width, height: height, parent: -1};
     glass.paint(root, viewport, width, backing);
-    Array<uint8> frame = renderStatus(status, regions.status, width, backing);
+    Array<uint8> frame = content.render(regions, width, backing);
     try {
         while (true) {
             ui.InputEvent event = ui.inputEvent(desktop.frame("Ark", width, height, frame));
@@ -69,15 +126,22 @@ private void openDashboard(string endpoint, uint32 uid) {
                 break;
             }
             if (event.kind == "click") {
-                if (!ui.activate(ui.controlAt(root, width, height, event.x, event.y))) {
+                if (!ui.activate(ui.controlAt(root, width, height, event.x, event.y)) &&
+                    !content.activate(regions.inventory, event.x, event.y)) {
                     continue;
                 }
             } else if (event.kind == "enter") {
-                status.refresh();
+                content.refresh();
+            } else if (event.kind == "scroll") {
+                ui.Bounds area = regions.inventory;
+                if (event.x < area.x || event.x >= area.x + area.width ||
+                    event.y < area.y || event.y >= area.y + area.height || !content.scroll(event.step)) {
+                    continue;
+                }
             } else {
                 continue;
             }
-            frame = renderStatus(status, regions.status, width, backing);
+            frame = content.render(regions, width, backing);
         }
     } finally {
         desktop.close();

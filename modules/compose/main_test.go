@@ -105,3 +105,76 @@ func write(t *testing.T, dir, name, contents string) string {
 	}
 	return path
 }
+
+func TestComposeEnvironment(t *testing.T) {
+	t.Setenv("COMPOSE_DISABLE_ENV_FILE", "false")
+	t.Setenv("ARK_TEST_INHERIT", "host")
+	dir := t.TempDir()
+	write(t, dir, ".env", "ARK_TEST_DOTENV=dot\nARK_TEST_INHERIT=ignored\n")
+	cases := map[string]string{
+		"map": `environment:
+      ARK_TEST_INHERIT:
+      ARK_TEST_SPRINT_MISSING:
+      REPLACED: from-service
+      EMPTY: ""
+      INTERPOLATED: "${ARK_TEST_DOTENV}"
+      NUMBER: 123`,
+		"list": `environment:
+      - ARK_TEST_INHERIT
+      - ARK_TEST_SPRINT_MISSING
+      - REPLACED=from-service
+      - EMPTY=
+      - INTERPOLATED=${ARK_TEST_DOTENV}
+      - NUMBER=123`,
+	}
+	for name, environment := range cases {
+		t.Run(name, func(t *testing.T) {
+			file := write(t, dir, name+".yaml", `name: env-fixture
+services:
+  probe:
+    image: node:24-alpine
+    `+environment+"\n")
+			service, err := readRunService(context.Background(), file, "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			process, err := processFor(service, v1.Config{
+				Cmd: []string{"/probe"},
+				Env: []string{"FROM_IMAGE=kept", "REPLACED=base", "ARK_TEST_SPRINT_MISSING=base"},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := []string{"ARK_TEST_INHERIT=host", "EMPTY=", "FROM_IMAGE=kept", "INTERPOLATED=dot",
+				"NUMBER=123", "PATH=/usr/local/bin:/usr/bin:/bin", "REPLACED=from-service"}
+			if !reflect.DeepEqual(process.Env, want) {
+				t.Fatalf("environment = %v, want %v", process.Env, want)
+			}
+		})
+	}
+}
+
+func TestUnsupportedFieldReportsServiceAndAlternative(t *testing.T) {
+	file := write(t, t.TempDir(), "compose.yaml", `services:
+  node:
+    image: node:24-alpine
+    env_file: missing.env
+`)
+	_, err := readRunService(context.Background(), file, "")
+	if err == nil || !strings.Contains(err.Error(), `"node" uses unsupported field "env_file"`) ||
+		!strings.Contains(err.Error(), "Declare the variables in environment") {
+		t.Fatalf("unexpected validation error: %v", err)
+	}
+}
+
+func TestRejectsUnsupportedPullPolicy(t *testing.T) {
+	file := write(t, t.TempDir(), "compose.yaml", `services:
+  node:
+    image: node:24-alpine
+    pull_policy: daily
+`)
+	_, err := readRunService(context.Background(), file, "")
+	if err == nil || !strings.Contains(err.Error(), `"node" pull_policy "daily" is unsupported`) {
+		t.Fatalf("unexpected policy error: %v", err)
+	}
+}

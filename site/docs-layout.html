@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="{{.Description}}">
+  <meta name="theme-color" content="#0e2929">
+  <title>{{.Title}} | Ark</title>
+  {{ $root := "../../" }}{{ if eq .URL "docs/index.html" }}{{ $root = "../" }}{{ end }}
+  <link rel="icon" href="{{$root}}assets/favicon.png" type="image/png">
+  <link rel="stylesheet" href="{{$root}}app.css">
+</head>
+<body class="docs">
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="wordmark" href="{{$root}}index.html">
+        <img src="{{$root}}assets/ark-mark.png" alt="" width="44" height="44">
+        <span>Ark</span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="{{$root}}docs/index.html" {{if eq .URL "docs/index.html"}}aria-current="page"{{end}}>Documentation</a>
+        <a class="source-link" href="https://github.com/AurielSolaris/Ark">GitHub</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap docs-layout" id="main">
+    <nav class="docs-nav" aria-label="Documentation">
+      <a href="{{$root}}docs/index.html" {{if eq .URL "docs/index.html"}}aria-current="page"{{end}}>Overview</a>
+      <a href="{{$root}}docs/guides/getting-started.html" {{if eq .URL "docs/guides/getting-started.html"}}aria-current="page"{{end}}>Getting started</a>
+      <a href="{{$root}}docs/guides/compose.html" {{if eq .URL "docs/guides/compose.html"}}aria-current="page"{{end}}>Docker Compose</a>
+      <a href="{{$root}}docs/guides/node-toolchain.html" {{if eq .URL "docs/guides/node-toolchain.html"}}aria-current="page"{{end}}>Alpine Node.js</a>
+      <a href="{{$root}}docs/guides/images.html" {{if eq .URL "docs/guides/images.html"}}aria-current="page"{{end}}>Local images</a>
+      <a href="{{$root}}docs/guides/desktop.html" {{if eq .URL "docs/guides/desktop.html"}}aria-current="page"{{end}}>Desktop dashboard</a>
+      <a href="{{$root}}docs/guides/local-control.html" {{if eq .URL "docs/guides/local-control.html"}}aria-current="page"{{end}}>Local control</a>
+      <a href="{{$root}}docs/guides/runtime-smoke.html" {{if eq .URL "docs/guides/runtime-smoke.html"}}aria-current="page"{{end}}>OCI runtime</a>
+      <a href="{{$root}}docs/architecture/container-metrics.html" {{if eq .URL "docs/architecture/container-metrics.html"}}aria-current="page"{{end}}>Container metrics</a>
+      <a href="{{$root}}docs/architecture/dependency-licenses.html" {{if eq .URL "docs/architecture/dependency-licenses.html"}}aria-current="page"{{end}}>Dependency licenses</a>
+    </nav>
+    <article class="docs-article">
+      {{.Content}}
+      <a class="text-link" href="https://github.com/AurielSolaris/Ark/blob/main/{{.Source}}">View source on GitHub</a>
+    </article>
+  </main>
+</body>
+</html>

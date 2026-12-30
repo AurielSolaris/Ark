@@ -37,7 +37,7 @@ protected int main() {
             throw new ArgumentError("the fixture command must be an absolute path inside the root filesystem");
         }
         oci.Process workload = oci.Process{args: argv, env: ["PATH=/usr/bin:/bin"], cwd: "/"};
-        oci.Bundle bundle = oci.create(args[rootIndex], workload);
+        oci.Bundle bundle = oci.create(args[rootIndex], workload, oci.Annotations{project: "", service: "", image: "", digest: ""});
         try {
             return crun.run(settings.runtimeExecutable, bundle);
         } finally {

@@ -175,7 +175,7 @@ h2 { font: 400 clamp(2.3rem, 4.35vw, 4.15rem)/1.04 var(--display); letter-spacin
 .terminal-heading h3 { font: 550 .875rem/1.5 var(--mono); }
 .terminal-icon { font: 600 1.2rem/1 var(--mono); color: var(--brass); }
 .examples { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
-.example-labels { display: flex; border-bottom: 1px solid var(--dark-line); padding-inline: .6rem; }
+.example-labels { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--dark-line); padding-inline: .6rem; }
 .example-labels label {
     display: grid;
     place-items: center;
@@ -188,13 +188,16 @@ h2 { font: 400 clamp(2.3rem, 4.35vw, 4.15rem)/1.04 var(--display); letter-spacin
     cursor: pointer;
 }
 .example-labels label:hover { color: var(--paper); }
+#example-compose:checked ~ .example-labels [for='example-compose'],
 #example-version:checked ~ .example-labels [for='example-version'],
 #example-config:checked ~ .example-labels [for='example-config'],
 #example-ping:checked ~ .example-labels [for='example-ping'] { color: var(--brass); border-bottom-color: var(--brass); }
+#example-compose:focus-visible ~ .example-labels [for='example-compose'],
 #example-version:focus-visible ~ .example-labels [for='example-version'],
 #example-config:focus-visible ~ .example-labels [for='example-config'],
 #example-ping:focus-visible ~ .example-labels [for='example-ping'] { outline: 2px solid var(--brass); outline-offset: -4px; }
 .example { display: none; min-height: 10rem; padding: 1.2rem; }
+#example-compose:checked ~ #output-compose,
 #example-version:checked ~ #output-version,
 #example-config:checked ~ #output-config,
 #example-ping:checked ~ #output-ping { display: block; }
@@ -245,4 +248,41 @@ h2 { font: 400 clamp(2.3rem, 4.35vw, 4.15rem)/1.04 var(--display); letter-spacin
 
 @media (prefers-reduced-motion: reduce) {
     .button { transition: none; }
+}
+
+.docs-layout {
+    display: grid;
+    grid-template-columns: 13rem minmax(0, 1fr);
+    gap: clamp(2rem, 5vw, 5rem);
+    align-items: start;
+    padding-block: clamp(2rem, 5vw, 4rem);
+}
+.docs-nav { display: grid; gap: .25rem; }
+.docs-nav a {
+    padding: .4rem .65rem;
+    border-inline-start: 2px solid transparent;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: .9rem;
+}
+.docs-nav a:hover, .docs-nav [aria-current="page"] {
+    background: var(--parchment);
+    border-inline-start-color: var(--sea);
+    color: var(--ink);
+}
+.docs-article { min-width: 0; overflow-wrap: anywhere; }
+.docs-article h1 { font: 400 clamp(2.6rem, 6vw, 4.5rem)/1.04 var(--display); letter-spacing: -.06em; }
+.docs-article h2 { margin-top: 2.25rem; font-size: clamp(1.8rem, 4vw, 2.7rem); }
+.docs-article h3 { margin-top: 1.5rem; }
+.docs-article :is(p, ul, ol, pre, table) { margin-block: 1rem; }
+.docs-article pre, .docs-article table { display: block; max-width: 100%; overflow-x: auto; }
+.docs-article pre { padding: 1rem; border-radius: .35rem; background: var(--deepest); color: var(--foam); }
+.docs-article :not(pre) > code { padding: .1em .25em; background: var(--parchment); }
+.docs-article table { border-collapse: collapse; font-size: .875rem; overflow-wrap: normal; }
+.docs-article :is(th, td) { padding: .5rem .65rem; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+.docs-article tbody tr:nth-child(even), .docs-article th { background: var(--parchment); }
+
+@media (max-width: 48rem) {
+    .docs-layout { grid-template-columns: 1fr; gap: 1.5rem; }
+    .docs-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

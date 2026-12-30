@@ -2,19 +2,16 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strings"
 
-	"github.com/google/go-containerregistry/pkg/authn"
-	"github.com/google/go-containerregistry/pkg/crane"
+	"github.com/AurielSolaris/Ark/modules/compose/imagestore"
+	"github.com/compose-spec/compose-go/v2/types"
 	v1 "github.com/google/go-containerregistry/pkg/v1"
-	"github.com/google/go-containerregistry/pkg/v1/empty"
-	"github.com/google/go-containerregistry/pkg/v1/layout"
 	v1types "github.com/google/go-containerregistry/pkg/v1/types"
 	ispec "github.com/opencontainers/image-spec/specs-go/v1"
 	rspec "github.com/opencontainers/runtime-spec/specs-go"
@@ -28,31 +25,34 @@ type processConfig struct {
 	Cwd  string   `json:"cwd"`
 }
 
-func prepare(ctx context.Context, filename, name, directory string) (processConfig, error) {
+type preparedWorkload struct {
+	processConfig
+	Project string `json:"project"`
+	Service string `json:"service"`
+	Image   string `json:"image"`
+	Digest  string `json:"digest"`
+}
+
+func prepare(ctx context.Context, filename, name, directory string) (preparedWorkload, error) {
 	service, err := readRunService(ctx, filename, name)
 	if err != nil {
-		return processConfig{}, err
+		return preparedWorkload{}, err
 	}
-	image, err := crane.Pull(service.image, crane.WithContext(ctx),
-		crane.WithAuth(authn.Anonymous), crane.WithPlatform(&v1.Platform{OS: "linux", Architecture: runtime.GOARCH}))
+	store, err := imagestore.Default()
 	if err != nil {
-		return processConfig{}, err
+		return preparedWorkload{}, err
 	}
-	info, err := image.ConfigFile()
-	if err != nil {
-		return processConfig{}, err
-	}
-	if info.OS != "linux" || info.Architecture != runtime.GOARCH {
-		return processConfig{}, fmt.Errorf("image platform %s/%s does not match linux/%s", info.OS, info.Architecture, runtime.GOARCH)
-	}
-	process, err := processFor(service, info.Config)
-	if err != nil {
-		return processConfig{}, err
-	}
-	if err := unpack(ctx, image, directory); err != nil {
-		return processConfig{}, err
-	}
-	return process, nil
+	var workload preparedWorkload
+	err = store.WithImage(ctx, service.image, service.pullPolicy, func(image imagestore.Image) error {
+		settings, err := processFor(service, image.Config)
+		if err != nil {
+			return err
+		}
+		workload = preparedWorkload{processConfig: settings, Project: service.project, Service: service.name,
+			Image: service.image, Digest: image.Digest.String()}
+		return unpack(ctx, store.Path, directory, image.Manifest)
+	})
+	return workload, err
 }
 
 func processFor(service runService, config v1.Config) (processConfig, error) {
@@ -80,18 +80,19 @@ func processFor(service runService, config v1.Config) (processConfig, error) {
 	if !slices.ContainsFunc(env, func(value string) bool { return strings.HasPrefix(value, "PATH=") }) {
 		env = append([]string{"PATH=/usr/local/bin:/usr/bin:/bin"}, env...)
 	}
+	if len(service.env) > 0 {
+		merged := types.NewMappingWithEquals(env).OverrideBy(service.env)
+		env = make([]string, 0, len(merged))
+		for _, key := range slices.Sorted(maps.Keys(merged)) {
+			if value := merged[key]; value != nil {
+				env = append(env, key+"="+*value)
+			}
+		}
+	}
 	return processConfig{Args: args, Env: env, Cwd: cwd}, nil
 }
 
-func unpack(ctx context.Context, image v1.Image, directory string) error {
-	raw, err := image.RawManifest()
-	if err != nil {
-		return err
-	}
-	var manifest ispec.Manifest
-	if err := json.Unmarshal(raw, &manifest); err != nil {
-		return err
-	}
+func unpack(ctx context.Context, contents, directory string, manifest ispec.Manifest) error {
 	// Docker's config and gzip layers use different descriptor media types
 	// for the same blob formats. Keep their verified digests and payloads.
 	if manifest.Config.MediaType == string(v1types.DockerConfigJSON) {
@@ -101,14 +102,6 @@ func unpack(ctx context.Context, image v1.Image, directory string) error {
 		if manifest.Layers[i].MediaType == string(v1types.DockerLayer) {
 			manifest.Layers[i].MediaType = ispec.MediaTypeImageLayerGzip
 		}
-	}
-	contents := filepath.Join(directory, "image")
-	store, err := layout.Write(contents, empty.Index)
-	if err != nil {
-		return err
-	}
-	if err := store.WriteImage(image); err != nil {
-		return err
 	}
 	engine, err := umoci.OpenLayout(contents)
 	if err != nil {

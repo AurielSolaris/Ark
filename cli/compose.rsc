@@ -4,18 +4,33 @@ use "./modules/compose/client.rsc";
 use "./config/settings.rsc";
 use "./core/oci_bundle.rsc";
 use "./core/workspace.rsc";
+use "./host/identity.rsc";
+use "./modules/runtime/containers.rsc";
 use "./modules/runtime/crun/adapter.rsc";
 use "std:io";
 use "std:path";
 use "std:process";
 
+private string trackedState() {
+    try {
+        return containers.stateDirectory(identity.caller().uid, true);
+    } catch (Error error) {
+        io.error("ark compose run: container tracking unavailable: " + error.message);
+        return "";
+    }
+}
+
 private int runService(string filename, string service) {
     string directory = workspace.create();
     try {
-        oci.Process workload = compose.prepare(filename, service, directory);
-        oci.Bundle bundle = oci.create(path.join(directory, "rootfs"), workload);
+        compose.Prepared workload = compose.prepare(filename, service, directory);
+        oci.Bundle bundle = oci.create(path.join(directory, "rootfs"), workload.process, workload.annotations);
         try {
-            return crun.run(config.defaults().runtimeExecutable, bundle);
+            string state = trackedState();
+            if (state == "") {
+                return crun.run(config.defaults().runtimeExecutable, bundle);
+            }
+            return crun.runAt(config.defaults().runtimeExecutable, bundle, state);
         } finally {
             oci.remove(bundle);
         }
