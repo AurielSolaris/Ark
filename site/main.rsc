@@ -26,7 +26,7 @@ public Element App() {
                         <div class="hero-copy">
                             <p class="kicker"><span aria-hidden="true"></span> In development</p>
                             <h1 id="intro-title">A Linux<br /><em>container engine.</em></h1>
-                            <p class="hero-description">Run an image-based Compose service, reuse its OCI layers, and see container state from the desktop.</p>
+                            <p class="hero-description">Run rootless containers in the foreground or under a persistent supervisor. Manage workloads and inspect their resource use from the desktop.</p>
                             <a class="button" href="#quickstart">Get started <span aria-hidden="true">↓</span></a>
                         </div>
                     </div>
@@ -53,7 +53,7 @@ public Element App() {
                                 <label for="example-compose">Run Node.js</label>
                                 <label for="example-version">Version</label>
                                 <label for="example-config">Check config</label>
-                                <label for="example-ping">Ping server</label>
+                                <label for="example-ping">Start supervisor</label>
                             </div>
                             <div class="example" id="output-compose">
                                 <div class="transcript"><code><span class="comment"># With crun installed</span><span class="command"><span aria-hidden="true">$ </span>go -C modules/compose build -o ../../ark-compose .</span><span class="command"><span aria-hidden="true">$ </span>./ark compose run tests/fixtures/node-toolchain/compose.yaml</span><span>v24.24.0</span></code></div>
@@ -65,7 +65,7 @@ public Element App() {
                                 <div class="transcript"><code><span class="command"><span aria-hidden="true">$ </span>./ark config check config/example.json</span><span>&#123;</span><span>  "dataRoot": "/var/lib/ark",</span><span>  "runtimeExecutable": "crun"</span><span>&#125;</span></code></div>
                             </div>
                             <div class="example" id="output-ping">
-                                <div class="transcript"><code><span class="comment"># With ./ark serve running in another terminal</span><span class="command"><span aria-hidden="true">$ </span>./ark ping</span><span>pong</span></code></div>
+                                <div class="transcript"><code><span class="command"><span aria-hidden="true">$ </span>./ark supervisor start</span><span class="command"><span aria-hidden="true">$ </span>./ark ping</span><span>pong</span></code></div>
                             </div>
                         </fieldset>
                     </div>
@@ -81,21 +81,21 @@ public Element App() {
                                 <a class="text-link" href="./docs/guides/getting-started.html">Configuration defaults <span aria-hidden="true">↗</span></a>
                             </li>
                             <li>
-                                <code>ark serve · ark ping</code>
+                                <code>ark supervisor start · ark ping</code>
                                 <h3>Local control</h3>
-                                <p>Start the foreground server and check its response over a Unix socket.</p>
+                                <p>Start the workload supervisor and check its response over an authenticated Unix socket.</p>
                                 <a class="text-link" href="./docs/guides/local-control.html">Local control guide <span aria-hidden="true">↗</span></a>
                             </li>
                             <li>
                                 <code>ark ui</code>
                                 <h3>Desktop dashboard</h3>
-                                <p>See foreground containers and cached images, and request a graceful stop from X11 or XWayland.</p>
+                                <p>Inspect containers and resource samples, start or stop workloads, and browse cached images.</p>
                                 <a class="text-link" href="./docs/guides/desktop.html">Desktop guide <span aria-hidden="true">↗</span></a>
                             </li>
                             <li>
                                 <code>ark compose run</code>
                                 <h3>Compose workloads</h3>
-                                <p>Run one foreground service with rootless crun. Try the pinned Alpine image to run Node.js 24.24.0.</p>
+                                <p>Run one service in the foreground or under the supervisor with rootless crun. Try the pinned Alpine image to run Node.js 24.24.0.</p>
                                 <a class="text-link" href="./docs/guides/compose.html">Compose guide <span aria-hidden="true">↗</span></a>
                             </li>
                             <li>
@@ -107,8 +107,8 @@ public Element App() {
                             <li>
                                 <code>ark ps</code>
                                 <h3>Container state</h3>
-                                <p>List foreground workloads in the current session, inspect runtime state, and send SIGTERM.</p>
-                                <a class="text-link" href="./docs/guides/compose.html#inspect-a-running-container">Container commands <span aria-hidden="true">↗</span></a>
+                                <p>List detached workloads, inspect resource usage, and review exit status after they finish.</p>
+                                <a class="text-link" href="./docs/guides/containers.html">Container commands <span aria-hidden="true">↗</span></a>
                             </li>
                         </ul>
                     </div>

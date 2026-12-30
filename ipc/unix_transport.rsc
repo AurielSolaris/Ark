@@ -4,8 +4,12 @@ use "std:socket";
 use "std:string";
 use "std:time";
 
-private int frameLimit() {
-    return 128;
+private int requestLimit() {
+    return 8192;
+}
+
+private int responseLimit() {
+    return 4194304;
 }
 
 private int64 exchangeTimeoutMs() {
@@ -16,9 +20,6 @@ private int64 remainingTime(int64 deadline) {
     int64 remaining = deadline - time.nowMilliSec();
     if (remaining <= 0) {
         throw new Error("control exchange timed out");
-    }
-    if (remaining > exchangeTimeoutMs()) {
-        return exchangeTimeoutMs();
     }
     return remaining;
 }
@@ -36,26 +37,30 @@ private void verifyPeer(socket.Connection connection, uint32 uid) {
 }
 
 // One frame per direction, delimited by shutting down the write side.
-private void writeFrame(socket.Connection connection, string frame, int64 deadline) {
+private void writeFrame(socket.Connection connection, string frame, int64 deadline, int limit) {
     Array<uint8> bytes = string.bytes(frame);
-    if (bytes.length == 0 || bytes.length > frameLimit()) {
+    if (bytes.length == 0 || bytes.length > limit) {
         throw new Error("invalid control frame size");
     }
     socket.Interest writable = socket.writable(connection);
     int written = 0;
     while (written < bytes.length) {
         awaitReady(writable, deadline);
-        written += socket.write(connection, bytes.slice(written, bytes.length));
+        int end = written + 65536;
+        if (end > bytes.length) {
+            end = bytes.length;
+        }
+        written += socket.write(connection, bytes.slice(written, end));
     }
     socket.shutdownWrite(connection);
 }
 
-private string readFrame(socket.Connection connection, int64 deadline) {
+private string readFrame(socket.Connection connection, int64 deadline, int limit) {
     Array<uint8> bytes = [];
     socket.Interest readable = socket.readable(connection);
     while (true) {
         awaitReady(readable, deadline);
-        socket.ReadResult result = socket.read(connection, frameLimit() + 1 - bytes.length);
+        socket.ReadResult result = socket.read(connection, limit + 1 - bytes.length);
         if (socket.wouldBlock(result)) {
             continue;
         }
@@ -66,7 +71,7 @@ private string readFrame(socket.Connection connection, int64 deadline) {
             }
             return string.fromBytes(bytes);
         }
-        if (bytes.length + chunk.length > frameLimit()) {
+        if (bytes.length + chunk.length > limit) {
             throw new Error("control frame exceeds size limit");
         }
         for each (uint8 byte in chunk) {
@@ -76,7 +81,7 @@ private string readFrame(socket.Connection connection, int64 deadline) {
     throw new Error("control exchange ended without a frame");
 }
 
-public string request(string endpoint, uint32 uid, string message) {
+public string request(string endpoint, uint32 uid, string message, int64 responseTimeout) {
     int64 deadline = time.nowMilliSec() + exchangeTimeoutMs();
     socket.Connection connection = socket.connectUnix(endpoint);
     while (connection.isNull) {
@@ -90,20 +95,20 @@ public string request(string endpoint, uint32 uid, string message) {
     }
     try {
         verifyPeer(connection, uid);
-        writeFrame(connection, message, deadline);
-        return readFrame(connection, deadline);
+        writeFrame(connection, message, deadline, requestLimit());
+        return readFrame(connection, time.nowMilliSec() + responseTimeout, responseLimit());
     } finally {
         socket.close(connection);
     }
 }
 
-public void serve(string endpoint, uint32 uid, string(string) handle) {
+public void serve(string endpoint, uint32 uid, string(string) handle, bool() tick) {
     socket.Listener listener = socket.bindUnix(endpoint);
     try {
         socket.listen(listener, 16);
         Array<socket.Interest> interests = [socket.readable(listener)];
-        while (true) {
-            if (socket.wait(interests, 1000)[0] == 0) {
+        while (tick()) {
+            if (socket.wait(interests, 500)[0] == 0) {
                 continue;
             }
             socket.Connection connection = socket.accept(listener);
@@ -113,8 +118,9 @@ public void serve(string endpoint, uint32 uid, string(string) handle) {
             try {
                 verifyPeer(connection, uid);
                 int64 deadline = time.nowMilliSec() + exchangeTimeoutMs();
-                string message = readFrame(connection, deadline);
-                writeFrame(connection, handle(message), deadline);
+                string message = readFrame(connection, deadline, requestLimit());
+                string response = handle(message);
+                writeFrame(connection, response, time.nowMilliSec() + exchangeTimeoutMs(), responseLimit());
             } catch (Error error) {
                 // An invalid or disconnected client only ends its own exchange.
             } finally {

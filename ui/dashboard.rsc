@@ -80,7 +80,7 @@ public ui.Node view(string endpoint, void() refresh, void() containers, void() i
             </Row>
             <Box class="rim">
                 <Column class="panel">
-                    <Text class="heading">Control server</Text>
+                    <Text class="heading">Supervisor</Text>
                     <Box class="state" />
                     <Box class="rule" />
                     <Row class="endpoint">

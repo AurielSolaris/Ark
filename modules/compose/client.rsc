@@ -1,6 +1,6 @@
 package compose;
 
-use "./core/oci_bundle.rsc";
+use "./core/workload.rsc";
 use "./host/child_output.rsc";
 use "std:fs";
 use "std:json";
@@ -29,28 +29,20 @@ public string inspectJSON(string filename) {
     return invoke([filename], 15000);
 }
 
-private Array<string> strings(json.Value values) {
-    Array<string> decoded = [];
-    for each (json.Value value in json.items(values)) {
-        decoded.push(json.asString(value));
+public workload.Prepared prepare(string filename, string service, string directory) {
+    return workload.decode(json.parse(prepareJSON(filename, service, directory)));
+}
+
+public string prepareJSON(string filename, string service, string directory) {
+    return invoke(["prepare", filename, service, directory], -1);
+}
+
+public string prepareImageJSON(string image, string directory, Array<string> command) {
+    Array<string> args = ["prepare-image", image, directory];
+    for each (string argument in command) {
+        args.push(argument);
     }
-    return decoded;
-}
-
-public struct Prepared {
-    oci.Process process;
-    oci.Annotations annotations;
-}
-
-public Prepared prepare(string filename, string service, string directory) {
-    json.Value result = json.parse(invoke(["prepare", filename, service, directory], -1));
-    return Prepared{
-        process: oci.Process{args: strings(json.get(result, "args")), env: strings(json.get(result, "env")),
-            cwd: json.asString(json.get(result, "cwd"))},
-        annotations: oci.Annotations{project: json.asString(json.get(result, "project")),
-            service: json.asString(json.get(result, "service")), image: json.asString(json.get(result, "image")),
-            digest: json.asString(json.get(result, "digest"))}};
-
+    return invoke(args, -1);
 }
 
 public Project load(string filename) {

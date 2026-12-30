@@ -24,25 +24,41 @@ private string readCapture(unix.Child child, bool stderr) {
     throw new Error("child process capture ended unexpectedly");
 }
 
+private void checkExit(unix.Child child, int64 timeout, string label) {
+    unix.Exit result = unix.wait(child, timeout);
+    string kind = unix.exitKind(result);
+    if (kind == "timeout") {
+        throw new Error(label + " timed out");
+    }
+    if (kind != "exited") {
+        throw new Error(label + " " + kind + " " + unix.exitMessage(result));
+    }
+    if (unix.exitCode(result) != 0) {
+        string detail = string.trimSpace(readCapture(child, true));
+        if (detail == "") {
+            detail = label + " exited with status " + (string) unix.exitCode(result);
+        }
+        throw new Error(detail);
+    }
+}
+
+// A detached command can complete its runtime transaction even if Ark is
+// interrupted. A timed-out caller must reconcile before retrying.
+public void detachedRun(string executable, Array<string> args, string cwd, int64 timeout, string label) {
+    Array<string> overrides = [];
+    unix.Child child = unix.spawn(executable, args, cwd, overrides, true, "null", "null", "capture", true);
+    try {
+        checkExit(child, timeout, label);
+    } finally {
+        unix.close(child);
+    }
+}
+
 public string capture(string executable, Array<string> args, int64 timeout, string label) {
     Array<string> overrides = [];
     unix.Child child = unix.spawn(executable, args, "", overrides, true, "null", "capture", "capture", false);
     try {
-        unix.Exit result = unix.wait(child, timeout);
-        string kind = unix.exitKind(result);
-        if (kind == "timeout") {
-            throw new Error(label + " timed out");
-        }
-        if (kind != "exited") {
-            throw new Error(label + " " + kind + " " + unix.exitMessage(result));
-        }
-        if (unix.exitCode(result) != 0) {
-            string detail = string.trimSpace(readCapture(child, true));
-            if (detail == "") {
-                detail = label + " exited with status " + (string) unix.exitCode(result);
-            }
-            throw new Error(detail);
-        }
+        checkExit(child, timeout, label);
         return readCapture(child, false);
     } finally {
         unix.close(child);

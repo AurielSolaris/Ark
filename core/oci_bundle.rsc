@@ -27,7 +27,7 @@ public struct Annotations {
 }
 
 private string annotationsField(Annotations labels) {
-    if (labels.service == "") {
+    if (labels.image == "") {
         return "";
     }
     json.Value encoded = json.fromObject(
@@ -45,7 +45,7 @@ private string jsonStrings(Array<string> values) {
     return json.stringify(json.fromArray(encoded));
 }
 
-private string configJSON(string rootfs, Process workload, identity.Caller ids, Annotations labels) {
+private string configJSON(string rootfs, Process workload, identity.Caller ids, Annotations labels, string cgroup) {
     return "{\n"
         + "  \"ociVersion\": \"1.1.0\",\n"
         + annotationsField(labels)
@@ -60,14 +60,21 @@ private string configJSON(string rootfs, Process workload, identity.Caller ids, 
         + "  },\n"
         + "  \"mounts\": [{\"destination\": \"/dev\", \"type\": \"tmpfs\", \"source\": \"tmpfs\",\n"
         + "               \"options\": [\"nosuid\", \"noexec\", \"mode=755\"]}],\n"
-        + "  \"linux\": {\"namespaces\": [{\"type\": \"pid\"}, {\"type\": \"mount\"},\n"
+        + "  \"linux\": {" + cgroupField(cgroup) + "\"namespaces\": [{\"type\": \"pid\"}, {\"type\": \"mount\"},\n"
         + "                           {\"type\": \"ipc\"}, {\"type\": \"uts\"}, {\"type\": \"network\"}, {\"type\": \"user\"}],\n"
         + "              \"uidMappings\": [{\"containerID\": 0, \"hostID\": " + (string)ids.uid + ", \"size\": 1}],\n"
         + "              \"gidMappings\": [{\"containerID\": 0, \"hostID\": " + (string)ids.gid + ", \"size\": 1}]}\n"
         + "}\n";
 }
 
-public Bundle create(string rootfs, Process workload, Annotations labels) {
+private string cgroupField(string cgroup) {
+    if (cgroup == "") {
+        return "";
+    }
+    return "\"cgroupsPath\": " + json.stringify(json.fromString(cgroup)) + ", ";
+}
+
+private string validate(string rootfs, Process workload) {
     if (workload.args.length == 0 || workload.args[0] == "" || !string.hasPrefix(workload.cwd, "/")) {
         throw new ArgumentError("an executable and absolute container working directory are required");
     }
@@ -85,10 +92,24 @@ public Bundle create(string rootfs, Process workload, Annotations labels) {
         unix.close(fixture);
     }
 
+    return resolved;
+}
+
+public void configureManaged(string directory, Process workload, Annotations labels, string cgroup) {
+    string rootfs = path.join(directory, "rootfs");
+    if (validate(rootfs, workload) != rootfs) {
+        throw new ArgumentError("managed rootfs must reside within its bundle");
+    }
+    fs.writeFile(path.join(directory, "config.json"),
+        configJSON("rootfs", workload, identity.caller(), labels, cgroup));
+}
+
+public Bundle create(string rootfs, Process workload, Annotations labels) {
+    string resolved = validate(rootfs, workload);
     identity.Caller ids = identity.caller();
     string directory = workspace.create();
     try {
-        fs.writeFile(path.join(directory, "config.json"), configJSON(resolved, workload, ids, labels));
+        fs.writeFile(path.join(directory, "config.json"), configJSON(resolved, workload, ids, labels, ""));
         return Bundle{directory: directory, id: path.basename(directory)};
     } catch (Error error) {
         workspace.remove(directory);

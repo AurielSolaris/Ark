@@ -8,11 +8,7 @@ public string socketPath(Array<string> args) {
     if (args.length == 3 && args[1] == "--socket") {
         endpoint = args[2];
     } else if (args.length == 1) {
-        string runtimeDir = process.env("XDG_RUNTIME_DIR");
-        if (runtimeDir == "") {
-            throw new ArgumentError("set XDG_RUNTIME_DIR or pass --socket PATH");
-        }
-        endpoint = runtimeDir + "/ark.sock";
+        endpoint = defaultSocket();
     } else {
         throw new ArgumentError("expected at most one --socket PATH option");
     }
@@ -27,4 +23,19 @@ public uint32 peerUid() {
         throw new Error("launch this command through ark");
     }
     return (uint32) process.env("ARK_IPC_UID");
+}
+
+public string defaultSocket() {
+    string configured = process.env("ARK_SOCKET");
+    if (configured != "") {
+        if (!string.hasPrefix(configured, "/") || string.hasSuffix(configured, "/")) {
+            throw new ArgumentError("ARK_SOCKET must be an absolute file path");
+        }
+        return configured;
+    }
+    string runtimeDir = process.env("XDG_RUNTIME_DIR");
+    if (runtimeDir == "" || !string.hasPrefix(runtimeDir, "/")) {
+        throw new ArgumentError("set an absolute XDG_RUNTIME_DIR or ARK_SOCKET");
+    }
+    return runtimeDir + "/ark.sock";
 }

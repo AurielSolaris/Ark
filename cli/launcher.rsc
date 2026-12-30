@@ -1,6 +1,7 @@
 package launcher;
 
 use "./cli/help.rsc";
+use "./host/exit_monitor.rsc";
 use "std:process";
 
 private int launchVM(int entry) __C__x86_64 {
@@ -19,8 +20,11 @@ private int launchVM(int entry) __C__x86_64 {
         return 1;
     }
     root[size] = '\0';
+    if (setenv("ARK_LAUNCHER", root, 1) != 0) {
+        fputs("ark: could not set launcher path\n", stderr);
+        return 1;
+    }
     *strrchr(root, '/') = '\0';
-
     const char *file = "main.rsc";
     if (entry == 3) {
         file = "runtime.rsc";
@@ -41,7 +45,7 @@ private int launchVM(int entry) __C__x86_64 {
         file = entry == 1 ? "control.rsc" : "ui.rsc";
     }
 
-    if (entry == 2 || entry == 4 || entry == 5) {
+    if (entry == 2 || entry == 4 || entry == 5 || entry == 6) {
         char helper[PATH_MAX];
         int size = snprintf(helper, sizeof(helper), "%s/ark-compose", root);
         if (size < 0 || (size_t)size >= sizeof(helper)) {
@@ -53,7 +57,8 @@ private int launchVM(int entry) __C__x86_64 {
             return 1;
         }
     }
-    if (entry == 3 || entry == 4 || entry == 6) {
+    if (entry != 0 && entry != 5) {
+        umask(077);
         char uid[32], gid[32];
         snprintf(uid, sizeof(uid), "%lu", (unsigned long)geteuid());
         snprintf(gid, sizeof(gid), "%lu", (unsigned long)getegid());
@@ -145,7 +150,10 @@ protected int main() {
         help.printVersion();
         return 0;
     }
-    if (args[0] == "serve" || args[0] == "ping") {
+    if (args[0] == "__exit-monitor" || args[0] == "__oci-command") {
+        return exitMonitor.run();
+    }
+    if (args[0] == "serve" || args[0] == "ping" || args[0] == "supervisor") {
         return launchVM(1);
     }
     if (args[0] == "ui") {
@@ -160,7 +168,9 @@ protected int main() {
     if (args[0] == "image") {
         return launchVM(5);
     }
-    if (args[0] == "container" || args[0] == "ps") {
+    if (args[0] == "container" || args[0] == "ps" || args[0] == "create" ||
+        args[0] == "run" || args[0] == "start" || args[0] == "stop" ||
+        args[0] == "restart" || args[0] == "kill" || args[0] == "rm" || args[0] == "inspect") {
         return launchVM(6);
     }
     return launchVM(0);

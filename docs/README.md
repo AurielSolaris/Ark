@@ -1,6 +1,6 @@
 # Ark documentation
 
-Ark is a Linux container engine with a native RuneScript launcher. The guides cover building Ark, running a foreground Compose service, managing cached OCI images, and inspecting or stopping containers from the CLI and desktop.
+Ark is a Linux container engine with a native RuneScript launcher. The guides cover building Ark, supervising detached rootless workloads, running Compose services, managing cached images, and controlling containers from the CLI and desktop.
 
 ## Start here
 
@@ -10,9 +10,11 @@ Ark is a Linux container engine with a native RuneScript launcher. The guides co
 
 ## Work with Ark
 
-- [Local control](guides/local-control.md) covers the foreground server, Unix socket, and ping command.
-- [Desktop dashboard](guides/desktop.md) covers the OpenGL window, container snapshots, cached images, and Compose inspector.
+- [Managed containers](guides/containers.md) covers detached execution, lifecycle commands, and recovery.
+- [Local control](guides/local-control.md) covers the supervisor and authenticated Unix socket.
+- [Desktop dashboard](guides/desktop.md) covers the OpenGL window, container controls, resource details, cached images, and Compose inspector.
 - [Local images](guides/images.md) explains the OCI cache and image commands.
 - [Local OCI runtime](guides/runtime-smoke.md) runs a program from an existing root filesystem.
-- [Container task manager](architecture/container-metrics.md) describes the planned live resource view.
+- [Supervisor architecture](architecture/supervisor.md) explains storage, lifecycle, and crash recovery.
+- [Resource monitoring](architecture/container-metrics.md) explains cgroup delegation, sampling, and unavailable values.
 - [Dependency and licensing inventory](architecture/dependency-licenses.md) records the audited build and runtime inputs.

@@ -19,9 +19,20 @@ go -C modules/compose build -o ../../ark-compose .
 
 The fixture prints `v24.24.0`. Ark reads the YAML, pulls or reuses the pinned Alpine image, and runs Node in a user namespace. Your host must permit unprivileged user namespaces.
 
+## Run the fixture under the supervisor
+
+```sh
+./ark supervisor start
+container_id=$(./ark compose run -d tests/fixtures/node-toolchain/compose.yaml)
+./ark compose ps tests/fixtures/node-toolchain/compose.yaml
+./ark inspect "$container_id"
+```
+
+The Node.js process prints its version and exits quickly. The managed container remains visible after exit. Once inspection reports `stopped`, expect `exitCode: 0` and remove the retained container with `./ark rm "$container_id"`.
+
 ## Next steps
 
 - [Inspect or run your own Compose file](compose.md).
 - [Inspect locally cached images](images.md).
-- [Start the local control server](local-control.md).
+- [Start the supervisor](local-control.md) and [manage a detached container](containers.md).
 - [Open the desktop dashboard](desktop.md).

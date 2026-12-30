@@ -6,7 +6,10 @@ use "std:fs";
 use "std:path";
 
 public string create() {
-    string base = unix.realPath(fs.tempDir());
+    return createIn(unix.realPath(fs.tempDir()));
+}
+
+public string createIn(string base) {
     string name = "ark-" + crypto.randomText();
     unix.Root temp = unix.openRoot(base);
     try {

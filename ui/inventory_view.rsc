@@ -18,7 +18,7 @@ public ui.Node rowWithAction(string name, string detail, string status, ui.Node 
             .identity { flex-grow: 1; height: 34px; gap: 2px; overflow: hidden; }
             .name { width: 100%; height: 16px; color: #14294a; font-size: 13px; }
             .detail { width: 100%; height: 14px; color: #334f77; font-family: monospace; font-size: 10px; }
-            .status { width: 136px; height: 16px; color: #294566; font-family: monospace; font-size: 12px; }
+            .status { width: 300px; height: 16px; color: #294566; font-family: monospace; font-size: 12px; }
         ">
             <Column class="identity">
                 <Text class="name">{{ name }}</Text>

@@ -128,11 +128,11 @@ func unsupportedServiceField(service, field string) error {
 	case "env_file":
 		hint = "Declare the variables in environment instead."
 	case "volumes", "volumes_from", "tmpfs":
-		hint = "Mounts are unavailable in the read-only foreground profile. Use an image with the required files built in."
+		hint = "Mounts are unavailable in the read-only OCI profile. Use an image with the required files built in."
 	case "depends_on", "links":
-		hint = "Ark runs one foreground service at a time. Select a standalone service or run the project in Docker Compose."
+		hint = "Ark runs individually selected services. Select a standalone service or run the project in Docker Compose."
 	case "ports", "network_mode", "networks":
-		hint = "The foreground profile uses an isolated network namespace without host networking or port forwarding."
+		hint = "The OCI profile uses an isolated network namespace without host networking or port forwarding."
 	}
 	return fmt.Errorf("Compose service %q uses unsupported field %q. %s", service, field, hint)
 }

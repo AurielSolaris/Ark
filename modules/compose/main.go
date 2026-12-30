@@ -92,8 +92,10 @@ func main() {
 		result, err = imageCommand(os.Args[2:])
 	case len(os.Args) == 5 && os.Args[1] == "prepare":
 		result, err = prepare(ctx, os.Args[2], os.Args[3], os.Args[4])
+	case len(os.Args) >= 4 && os.Args[1] == "prepare-image":
+		result, err = prepareImage(ctx, os.Args[2], os.Args[3], os.Args[4:])
 	default:
-		fmt.Fprintln(os.Stderr, "usage: ark-compose FILE | prepare FILE SERVICE DIRECTORY | images COMMAND")
+		fmt.Fprintln(os.Stderr, "usage: ark-compose FILE | prepare FILE SERVICE DIRECTORY | prepare-image IMAGE DIRECTORY [COMMAND...] | images COMMAND")
 		os.Exit(2)
 	}
 	if err == nil {

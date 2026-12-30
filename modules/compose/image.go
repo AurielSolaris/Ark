@@ -38,6 +38,18 @@ func prepare(ctx context.Context, filename, name, directory string) (preparedWor
 	if err != nil {
 		return preparedWorkload{}, err
 	}
+	return prepareService(ctx, service, directory)
+}
+
+func prepareImage(ctx context.Context, image, directory string, command []string) (preparedWorkload, error) {
+	service := runService{image: image, pullPolicy: imagestore.PullMissing}
+	if len(command) > 0 {
+		service.command = command
+	}
+	return prepareService(ctx, service, directory)
+}
+
+func prepareService(ctx context.Context, service runService, directory string) (preparedWorkload, error) {
 	store, err := imagestore.Default()
 	if err != nil {
 		return preparedWorkload{}, err

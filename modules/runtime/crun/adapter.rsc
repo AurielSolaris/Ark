@@ -4,6 +4,7 @@ use "./core/oci_bundle.rsc";
 use "./host/child_output.rsc";
 use "rune:unix";
 use "std:path";
+use "std:process";
 
 private Array<string> baseArgs(string state) {
     return ["--root", state, "--cgroup-manager", "disabled", "--rootless=true"];
@@ -55,5 +56,55 @@ public int runAt(string executable, oci.Bundle bundle, string state) {
         throw new Error(executable + ": " + unix.exitMessage(result));
     } finally {
         unix.close(child);
+    }
+}
+
+private Array<string> managedArgs(string state, string cgroup) {
+    if (cgroup != "") {
+        return ["--root", state, "--cgroup-manager", "cgroupfs", "--rootless=true"];
+    }
+    return baseArgs(state);
+}
+
+public string managedList(string executable, string state) {
+    return listJSON(executable, state);
+}
+
+public void lifecycle(string executable, string state, string cgroup, string attempt, string operation, string id, string signal) {
+    Array<string> args = ["__oci-command", executable];
+    for each (string argument in managedArgs(state, cgroup)) {
+        args.push(argument);
+    }
+    args.push(operation);
+    args.push(id);
+    if (signal != "") {
+        args.push(signal);
+    }
+    childOutput.detachedRun(process.env("ARK_LAUNCHER"), args, attempt, 8000, "crun " + operation);
+}
+
+public void launchMonitor(string executable, string state, string cgroup, oci.Bundle bundle, string attempt) {
+    Array<string> args = ["__exit-monitor", executable];
+    for each (string argument in managedArgs(state, cgroup)) {
+        args.push(argument);
+    }
+    args.push("--log");
+    args.push(path.join(attempt, "runtime-error"));
+    args.push("create");
+    args.push("--bundle");
+    args.push(bundle.directory);
+    args.push("--pid-file");
+    args.push(path.join(attempt, "init.pid"));
+    args.push(bundle.id);
+    Array<string> overrides = [];
+    unix.Child monitor = unix.spawn(process.env("ARK_LAUNCHER"), args, attempt, overrides, true,
+        "null", "null", "null", true);
+    try {
+        unix.Exit result = unix.wait(monitor, 0);
+        if (unix.exitKind(result) == "launch-failed") {
+            throw new Error("could not start the OCI exit monitor: " + unix.exitMessage(result));
+        }
+    } finally {
+        unix.close(monitor);
     }
 }

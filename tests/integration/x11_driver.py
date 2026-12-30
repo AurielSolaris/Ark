@@ -1,0 +1,100 @@
+"""Send X11 events to the test's own Ark window without moving the pointer."""
+
+import ctypes as C
+from ctypes.util import find_library
+
+
+Window = C.c_ulong
+Display = C.c_void_p
+
+
+class Button(C.Structure):
+    _fields_ = [
+        ("type", C.c_int), ("serial", C.c_ulong), ("send_event", C.c_int),
+        ("display", Display), ("window", Window), ("root", Window), ("subwindow", Window),
+        ("time", C.c_ulong), ("x", C.c_int), ("y", C.c_int),
+        ("x_root", C.c_int), ("y_root", C.c_int), ("state", C.c_uint),
+        ("button", C.c_uint), ("same_screen", C.c_int),
+    ]
+
+
+class ClientMessage(C.Structure):
+    _fields_ = [
+        ("type", C.c_int), ("serial", C.c_ulong), ("send_event", C.c_int),
+        ("display", Display), ("window", Window), ("message_type", C.c_ulong),
+        ("format", C.c_int), ("data", C.c_long * 5),
+    ]
+
+
+class Event(C.Union):
+    _fields_ = [("button", Button), ("message", ClientMessage), ("pad", C.c_long * 24)]
+
+
+class X11:
+    def __enter__(self):
+        self.x11 = C.CDLL(find_library("X11") or "libX11.so.6")
+        self.bind("XOpenDisplay", Display, C.c_char_p)
+        self.bind("XDefaultRootWindow", Window, Display)
+        self.bind("XCloseDisplay", C.c_int, Display)
+        self.bind("XFree", C.c_int, C.c_void_p)
+        self.bind("XQueryTree", C.c_int, Display, Window, C.POINTER(Window),
+                  C.POINTER(Window), C.POINTER(C.POINTER(Window)), C.POINTER(C.c_uint))
+        self.bind("XFetchName", C.c_int, Display, Window, C.POINTER(C.c_char_p))
+        self.bind("XInternAtom", C.c_ulong, Display, C.c_char_p, C.c_int)
+        self.bind("XSendEvent", C.c_int, Display, Window, C.c_int, C.c_long, C.POINTER(Event))
+        self.bind("XFlush", C.c_int, Display)
+        self.display = self.x11.XOpenDisplay(None)
+        if not self.display:
+            raise RuntimeError("X11 display unavailable")
+        self.root = self.x11.XDefaultRootWindow(self.display)
+        return self
+
+    def __exit__(self, *_):
+        self.x11.XCloseDisplay(self.display)
+
+    def bind(self, name, result, *arguments):
+        function = getattr(self.x11, name)
+        function.restype = result
+        function.argtypes = arguments
+
+    def windows(self):
+        return set(self._windows(self.root))
+
+    def _windows(self, window):
+        root, parent, count = Window(), Window(), C.c_uint()
+        children = C.POINTER(Window)()
+        if not self.x11.XQueryTree(self.display, window, C.byref(root), C.byref(parent),
+                                   C.byref(children), C.byref(count)):
+            return
+        try:
+            for index in range(count.value):
+                child = children[index]
+                name = C.c_char_p()
+                if self.x11.XFetchName(self.display, child, C.byref(name)):
+                    try:
+                        if name.value == b"Ark":
+                            yield child
+                    finally:
+                        self.x11.XFree(name)
+                yield from self._windows(child)
+        finally:
+            if children:
+                self.x11.XFree(children)
+
+    def click(self, window, x, y):
+        event = Event(button=Button(type=5, display=self.display, window=window, root=self.root,
+                                    x=x, y=y, button=1, same_screen=1))
+        self.send(window, 1 << 3, event)
+
+    def close(self, window):
+        protocols = self.x11.XInternAtom(self.display, b"WM_PROTOCOLS", 0)
+        delete = self.x11.XInternAtom(self.display, b"WM_DELETE_WINDOW", 0)
+        message = ClientMessage(type=33, display=self.display, window=window,
+                                message_type=protocols, format=32)
+        message.data[0] = delete
+        self.send(window, 0, Event(message=message))
+
+    def send(self, window, mask, event):
+        if not self.x11.XSendEvent(self.display, window, 0, mask, C.byref(event)):
+            raise RuntimeError("could not send X11 event")
+        self.x11.XFlush(self.display)

@@ -29,14 +29,14 @@ private class ControlStatus {
         try {
             client.ping(this.endpoint, this.uid);
             this.status = "Online";
-            this.detail = "The control server is responding.";
+            this.detail = "The supervisor is responding.";
             this.accent = ui.rgba(0, 126, 95, 255);
         } catch (Error error) {
             this.status = "Unavailable";
             this.detail = error.message;
             if (string.hasSuffix(error.message, "connect: no such file or directory") ||
                 string.hasSuffix(error.message, "connect: connection refused")) {
-                this.detail = "Run ark serve with this socket, then refresh.";
+                this.detail = "Start the supervisor with this socket, then refresh.";
             }
             this.accent = ui.rgba(173, 85, 17, 255);
         }
@@ -56,7 +56,7 @@ private class Dashboard {
     public Dashboard(string endpoint, uint32 uid) {
         this.status = new ControlStatus(endpoint, uid);
         this.images = new inventory.Images();
-        this.containers = new containerInventory.Overview(uid);
+        this.containers = new containerInventory.Overview(endpoint, uid);
         this.refresh();
     }
 
@@ -76,7 +76,7 @@ private class Dashboard {
 
     public void openContainers() {
         this.showImages = false;
-        this.containers.reload();
+        this.containers.openList();
     }
 
     public bool scroll(int step) {
