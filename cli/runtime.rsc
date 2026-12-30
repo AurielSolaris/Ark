@@ -5,6 +5,7 @@ use "./core/oci_bundle.rsc";
 use "./modules/runtime/crun/adapter.rsc";
 use "std:io";
 use "std:process";
+use "std:string";
 
 protected int main() {
     Array<string> args = process.args();
@@ -31,7 +32,12 @@ protected int main() {
         if (rootIndex == 4) {
             settings = config.loadSettings(args[3]);
         }
-        oci.Bundle bundle = oci.create(args[rootIndex], args.slice(rootIndex + 1, args.length));
+        Array<string> argv = args.slice(rootIndex + 1, args.length);
+        if (!string.hasPrefix(argv[0], "/") || argv[0] == "/") {
+            throw new ArgumentError("the fixture command must be an absolute path inside the root filesystem");
+        }
+        oci.Process workload = oci.Process{args: argv, env: ["PATH=/usr/bin:/bin"], cwd: "/"};
+        oci.Bundle bundle = oci.create(args[rootIndex], workload);
         try {
             return crun.run(settings.runtimeExecutable, bundle);
         } finally {

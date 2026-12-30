@@ -4,6 +4,7 @@ use "./cli/control_options.rsc";
 use "./ipc/client.rsc";
 use "./ui/dashboard.rsc";
 use "./ui/glass.rsc";
+use "./ui/compose_window.rsc";
 use "rune:ui";
 use "rune:ui/desktop";
 use "std:io";
@@ -85,10 +86,19 @@ private void openDashboard(string endpoint, uint32 uid) {
 
 protected int main() {
     Array<string> args = process.args();
-    string usage = "Usage: ark ui [--socket PATH]";
+    string usage = "Usage: ark ui [--socket PATH | --compose FILE]";
     if (args.length == 2 && (args[1] == "--help" || args[1] == "-h")) {
         trace(usage);
         return 0;
+    }
+    if (args.length == 3 && args[1] == "--compose" && args[2] != "") {
+        try {
+            composeWindow.open(args[2]);
+            return 0;
+        } catch (Error error) {
+            io.error("ark ui: " + error.message);
+            return 1;
+        }
     }
 
     string endpoint = "";

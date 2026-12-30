@@ -27,4 +27,16 @@ The dashboard displays the socket location and whether it received a valid reply
 
 Both commands use `$XDG_RUNTIME_DIR/ark.sock` by default. To choose another socket, pass the same `--socket /absolute/path/ark.sock` to both.
 
+## Inspect a Compose file
+
+After [building the Compose helper](compose.md), open the one-service Alpine Node.js fixture in the inspector.
+
+```sh
+./ark ui --compose tests/fixtures/node-toolchain/compose.yaml
+```
+
+The inspector reads the YAML and displays its services and image references. Click **Reload** or press Enter after editing the file.
+
+## Module boundaries
+
 The dashboard layout lives in `ui/dashboard.rsc`, and `ui/glass.rsc` renders the azure backdrop and refractive Refresh button. The desktop entry point handles window events and uses the same control client as `ark ping`.

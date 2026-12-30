@@ -6,6 +6,8 @@
 
 ARK is a Linux container engine in development.
 
+[Documentation](docs/README.md) · [Build the website](site/README.md)
+
 ## Build and run
 
 Build the Linux x86-64 launcher from the repository root with RuneScript, NASM, and a C toolchain.
@@ -48,13 +50,28 @@ See the [local control guide](docs/guides/local-control.md) for VM build instruc
 
 ## Local OCI smoke test
 
-Use `ark runtime smoke [--config FILE] ROOTFS COMMAND [ARG...]` to run a foreground fixture with `crun`. Ark generates a temporary OCI bundle and cleans it up after the runtime exits. The [runtime guide](docs/guides/runtime-smoke.md) includes a complete example with an unprivileged user namespace.
+Use `ark runtime smoke [--config FILE] ROOTFS COMMAND [ARG...]` to run a foreground fixture with `crun`. Ark generates a temporary OCI bundle with a user namespace and cleans it up after the runtime exits. The [runtime guide](docs/guides/runtime-smoke.md) includes a complete example.
 
 ## Desktop dashboard
 
 Run `./ark ui` from an X11 or XWayland session with an OpenGL-enabled RuneScript build on your `PATH`. The dashboard checks the local control server at startup. Click **Refresh** or press Enter to check again.
 
 The dashboard uses the same socket as `ark ping`. You can also launch it with `./ark ui --socket /absolute/path/ark.sock`. See the [desktop guide](docs/guides/desktop.md) for the RuneScript build command and a two-terminal example.
+
+## Docker Compose
+
+`ark compose inspect FILE` validates a Compose YAML file and summarizes its services. `ark ui --compose FILE` opens the same project in a desktop inspector. The [Compose guide](docs/guides/compose.md) covers the helper build and a one-service Node.js toolchain sample from Docker.
+
+With `crun` installed and Go 1.26.11 or later, build the Compose helper and run the pinned Alpine Node.js fixture.
+
+```sh
+go -C modules/compose build -o ../../ark-compose .
+./ark compose run tests/fixtures/node-toolchain/compose.yaml
+```
+
+Ark selects the only service automatically. The [Node.js guide](docs/guides/node-toolchain.md) explains the fixture and its expected output.
+
+Ark's planned [container task manager](docs/architecture/container-metrics.md) will show per-container CPU, memory, I/O, and process use in the desktop window.
 
 The development launcher is built for x86-64 glibc. ARK's full host libc qualification is pending.
 

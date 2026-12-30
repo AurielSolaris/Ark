@@ -7,6 +7,9 @@ public void printHelp() {
     trace("  serve [--socket PATH]  Run the foreground control server.");
     trace("  ping  [--socket PATH]  Check that the control server is responding.");
     trace("  ui    [--socket PATH]  Open the Ark desktop dashboard.");
+    trace("  ui    --compose FILE  Open the Compose project inspector.");
+    trace("  compose inspect FILE  Validate and summarize a Compose project.");
+    trace("  compose run [FILE [SERVICE]]  Run one Compose service in the foreground.");
     trace("  runtime smoke [--config FILE] ROOTFS COMMAND [ARG...]  Run a local OCI fixture.");
 }
 

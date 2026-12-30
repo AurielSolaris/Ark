@@ -30,7 +30,9 @@ class LauncherTest(unittest.TestCase):
             f"#!{sys.executable}\n"
             "import json, os, sys\n"
             "mask = os.umask(0)\n"
-            "print(json.dumps([sys.argv[1:], os.environ.get('ARK_IPC_UID'), mask]))\n"
+            "print(json.dumps([sys.argv[1:], os.environ.get('ARK_IPC_UID'), mask, "
+            "os.environ.get('ARK_COMPOSE_HELPER'), os.environ.get('ARK_RUN_UID'), "
+            "os.environ.get('ARK_RUN_GID')]))\n"
             "sys.exit(29)\n"
         )
         vm.chmod(0o700)
@@ -56,16 +58,23 @@ class LauncherTest(unittest.TestCase):
             ("control.rsc", ["serve", "--socket", "/tmp/a $b.sock"]),
             ("control.rsc", ["ping", "--socket", ""]),
             ("ui.rsc", ["ui", "--socket", "/tmp/a'b.sock"]),
+            ("ui.rsc", ["ui", "--compose", "tool chain.yaml"]),
+            ("compose.rsc", ["compose", "inspect", "tool chain.yaml"]),
+            ("compose.rsc", ["compose", "run", "tool chain.yaml"]),
             ("runtime.rsc", ["runtime", "smoke", "/tmp/root fs", "/probe", "a b"]),
         ):
             with self.subTest(command=args[0]):
                 result = self.invoke(*args, launcher=link)
                 self.assertEqual(result.returncode, 29, result.stderr)
-                forwarded, uid, mask = json.loads(result.stdout)
+                forwarded, uid, mask, helper, run_uid, run_gid = json.loads(result.stdout)
                 self.assertEqual(forwarded, ["run", "--module-dir", str(ROOT),
                                              str(ROOT / "cli" / entry), *args])
                 if entry in ("control.rsc", "ui.rsc"):
                     self.assertEqual((uid, mask), (str(os.geteuid()), 0o077))
+                if entry in ("compose.rsc", "ui.rsc"):
+                    self.assertEqual(helper, str(ROOT / "ark-compose"))
+                if entry in ("compose.rsc", "runtime.rsc"):
+                    self.assertEqual((run_uid, run_gid), (str(os.geteuid()), str(os.getegid())))
 
     def test_missing_vm_reports_an_exec_error(self):
         result = self.invoke("config", "check", "fixture.json")

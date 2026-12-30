@@ -24,6 +24,8 @@ private int launchVM(int entry) __C__x86_64 {
     const char *file = "main.rsc";
     if (entry == 3) {
         file = "runtime.rsc";
+    } else if (entry == 4) {
+        file = "compose.rsc";
     } else if (entry != 0) {
         char uid[32];
         snprintf(uid, sizeof(uid), "%lu", (unsigned long)geteuid());
@@ -33,6 +35,28 @@ private int launchVM(int entry) __C__x86_64 {
         }
         umask(077);
         file = entry == 1 ? "control.rsc" : "ui.rsc";
+    }
+
+    if (entry == 2 || entry == 4) {
+        char helper[PATH_MAX];
+        int size = snprintf(helper, sizeof(helper), "%s/ark-compose", root);
+        if (size < 0 || (size_t)size >= sizeof(helper)) {
+            fputs("ark: Compose helper path is too long\n", stderr);
+            return 1;
+        }
+        if (setenv("ARK_COMPOSE_HELPER", helper, 1) != 0) {
+            perror("ark: set Compose helper path");
+            return 1;
+        }
+    }
+    if (entry == 3 || entry == 4) {
+        char uid[32], gid[32];
+        snprintf(uid, sizeof(uid), "%lu", (unsigned long)geteuid());
+        snprintf(gid, sizeof(gid), "%lu", (unsigned long)getegid());
+        if (setenv("ARK_RUN_UID", uid, 1) != 0 || setenv("ARK_RUN_GID", gid, 1) != 0) {
+            perror("ark: set runtime identity");
+            return 1;
+        }
     }
 
     char source[PATH_MAX];
@@ -125,6 +149,9 @@ protected int main() {
     }
     if (args[0] == "runtime") {
         return launchVM(3);
+    }
+    if (args[0] == "compose") {
+        return launchVM(4);
     }
     return launchVM(0);
 }

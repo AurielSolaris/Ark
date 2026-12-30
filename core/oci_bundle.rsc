@@ -1,7 +1,8 @@
 package oci;
 
 use "rune:unix";
-use "std:crypto";
+use "./core/workspace.rsc";
+use "./host/identity.rsc";
 use "std:fs";
 use "std:json";
 use "std:path";
@@ -12,17 +13,28 @@ public struct Bundle {
     string id;
 }
 
-private string configJSON(string rootfs, Array<string> argv) {
-    Array<json.Value> arguments = [];
-    for each (string argument in argv) {
-        arguments.push(json.fromString(argument));
+public struct Process {
+    Array<string> args;
+    Array<string> env;
+    string cwd;
+}
+
+private string jsonStrings(Array<string> values) {
+    Array<json.Value> encoded = [];
+    for each (string value in values) {
+        encoded.push(json.fromString(value));
     }
+    return json.stringify(json.fromArray(encoded));
+}
+
+private string configJSON(string rootfs, Process workload, identity.Caller ids) {
     return "{\n"
         + "  \"ociVersion\": \"1.1.0\",\n"
         + "  \"root\": {\"path\": " + json.stringify(json.fromString(rootfs)) + ", \"readonly\": true},\n"
         + "  \"process\": {\n"
-        + "    \"terminal\": false, \"user\": {\"uid\": 0, \"gid\": 0}, \"cwd\": \"/\",\n"
-        + "    \"env\": [\"PATH=/usr/bin:/bin\"], \"args\": " + json.stringify(json.fromArray(arguments)) + ",\n"
+        + "    \"terminal\": false, \"user\": {\"uid\": 0, \"gid\": 0}, \"cwd\": "
+        + json.stringify(json.fromString(workload.cwd)) + ",\n"
+        + "    \"env\": " + jsonStrings(workload.env) + ", \"args\": " + jsonStrings(workload.args) + ",\n"
         + "    \"noNewPrivileges\": true, \"capabilities\": {\n"
         + "      \"bounding\": [], \"effective\": [], \"inheritable\": [], \"permitted\": [], \"ambient\": []\n"
         + "    }\n"
@@ -30,13 +42,15 @@ private string configJSON(string rootfs, Array<string> argv) {
         + "  \"mounts\": [{\"destination\": \"/dev\", \"type\": \"tmpfs\", \"source\": \"tmpfs\",\n"
         + "               \"options\": [\"nosuid\", \"noexec\", \"mode=755\"]}],\n"
         + "  \"linux\": {\"namespaces\": [{\"type\": \"pid\"}, {\"type\": \"mount\"},\n"
-        + "                           {\"type\": \"ipc\"}, {\"type\": \"uts\"}, {\"type\": \"network\"}]}\n"
+        + "                           {\"type\": \"ipc\"}, {\"type\": \"uts\"}, {\"type\": \"network\"}, {\"type\": \"user\"}],\n"
+        + "              \"uidMappings\": [{\"containerID\": 0, \"hostID\": " + (string)ids.uid + ", \"size\": 1}],\n"
+        + "              \"gidMappings\": [{\"containerID\": 0, \"hostID\": " + (string)ids.gid + ", \"size\": 1}]}\n"
         + "}\n";
 }
 
-public Bundle create(string rootfs, Array<string> argv) {
-    if (argv.length == 0 || !string.hasPrefix(argv[0], "/") || argv[0] == "/") {
-        throw new ArgumentError("the fixture command must be an absolute path inside the root filesystem");
+public Bundle create(string rootfs, Process workload) {
+    if (workload.args.length == 0 || workload.args[0] == "" || !string.hasPrefix(workload.cwd, "/")) {
+        throw new ArgumentError("an executable and absolute container working directory are required");
     }
     string resolved = unix.realPath(rootfs);
     if (resolved == "/" || !fs.isDir(resolved)) {
@@ -52,24 +66,17 @@ public Bundle create(string rootfs, Array<string> argv) {
         unix.close(fixture);
     }
 
-    string base = unix.realPath(fs.tempDir());
-    string id = "ark-" + crypto.randomText();
-    string directory = path.join(base, id);
-    unix.Root temp = unix.openRoot(base);
+    identity.Caller ids = identity.caller();
+    string directory = workspace.create();
     try {
-        unix.mkdir(temp, id, 448); // 0700
-    } finally {
-        unix.close(temp);
-    }
-    try {
-        fs.writeFile(path.join(directory, "config.json"), configJSON(resolved, argv));
-        return Bundle{directory: directory, id: id};
+        fs.writeFile(path.join(directory, "config.json"), configJSON(resolved, workload, ids));
+        return Bundle{directory: directory, id: path.basename(directory)};
     } catch (Error error) {
-        fs.removeAll(directory);
+        workspace.remove(directory);
         throw error;
     }
 }
 
 public void remove(Bundle bundle) {
-    fs.removeAll(bundle.directory);
+    workspace.remove(bundle.directory);
 }

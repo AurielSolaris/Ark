@@ -6,7 +6,7 @@ use "std:path";
 
 public int run(string executable, oci.Bundle bundle) {
     Array<string> argv = ["--root", path.join(bundle.directory, "state"),
-        "--cgroup-manager", "disabled", "run", "--bundle", bundle.directory, bundle.id];
+        "--cgroup-manager", "disabled", "--rootless=true", "run", "--bundle", bundle.directory, bundle.id];
     Array<string> overrides = [];
     unix.Child child = unix.spawn(executable, argv, "", overrides, true, "null", "inherit", "inherit", false);
     try {
