@@ -12,7 +12,7 @@ Ark is a Linux container engine with a native RuneScript launcher. The guides co
 
 - [Managed containers](guides/containers.md) covers detached execution, lifecycle commands, and recovery.
 - [Local control](guides/local-control.md) covers the supervisor and authenticated Unix socket.
-- [Desktop dashboard](guides/desktop.md) covers the OpenGL window, container controls, resource details, cached images, and Compose inspector.
+- [Desktop workspace](guides/desktop.md) covers container search and controls, image management, Compose inspection, monitoring, and appearance settings.
 - [Local images](guides/images.md) explains the OCI cache and image commands.
 - [Local OCI runtime](guides/runtime-smoke.md) runs a program from an existing root filesystem.
 - [Supervisor architecture](architecture/supervisor.md) explains storage, lifecycle, and crash recovery.

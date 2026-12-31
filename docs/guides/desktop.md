@@ -1,6 +1,6 @@
-# Ark desktop dashboard
+# Ark desktop workspace
 
-The dashboard runs on the Linux RuneScript VM with `rune:ui` and its OpenGL presenter. It needs a C toolchain, X11 and OpenGL development headers for the build, and an X11 or XWayland session with GLX at runtime.
+Ark uses the Linux RuneScript VM with `rune:ui` and its OpenGL presenter. Building the presenter requires a C toolchain and X11 and OpenGL development headers. Run it in an X11 or XWayland session with GLX.
 
 From the RuneScript checkout, build the desktop-enabled VM.
 
@@ -10,43 +10,51 @@ CGO_ENABLED=1 go build -tags runescript_ui_gl -o "$runescript_bin/runescript" ./
 export PATH="$runescript_bin:$PATH"
 ```
 
-From the Ark checkout, build the native launcher, then start the [supervisor](local-control.md).
+From the Ark checkout, [build the launcher and image helper](getting-started.md), then open the workspace.
 
 ```sh
-runescript build --target native --arch x86-64 --externlibc=gnu -o ark cli/launcher.rsc
 ./ark supervisor start
-```
-
-Open the dashboard in another terminal with the desktop VM on its `PATH`.
-
-```sh
 ./ark ui
 ```
 
-The **Containers** view shows managed workloads from the supervisor and foreground runs from the current runtime session. Rows show the name, ID, image and status. For managed workloads, the overview also shows uptime and the available CPU, memory and process metrics. Open **Images** for the local image inventory.
+The workspace uses `$XDG_RUNTIME_DIR/ark.sock` by default. Set `ARK_SOCKET`, or pass `--socket /absolute/path/ark.sock`, to select another [control endpoint](local-control.md).
 
-Click **Inspect** on a managed workload to see the image digest, OCI state, exit status, memory limit, block I/O and recent CPU samples. The detail view offers **Start** and **Remove** for created or stopped workloads, and **Stop** and **Restart** while they are running. The actions use the same supervisor API as the CLI. Resource details explain when [cgroup metrics](../architecture/container-metrics.md) are unavailable.
+## Pages
 
-Use **Refresh** or Enter to update the current view. Scroll over the list to see more rows. Foreground runs leave the list when they finish. Close the window with Escape or the window manager. Running workloads continue after the window closes.
+| Page | What you can do |
+| --- | --- |
+| Overview | See the supervisor connection, container counts, recently created managed containers, and CPU and memory totals for reporting workloads. |
+| Containers | Search by container name, ID, image, or Compose project. Filter by state, inspect managed containers, and request a stop for a visible foreground container. |
+| Container details | Inspect the image digest, runtime ID, resource samples, and exit information. Start, stop, restart, or remove a managed container when its state permits. Removal asks for confirmation. |
+| Images | Browse cached references, inspect compressed layer sizes and digests, and confirm reference removal or pruning. Layers can be shared across references. |
+| Compose | Browse projects represented in the current container inventory, inspect their services and statuses, and start or stop eligible managed workloads. Enter a YAML path to inspect its declared services. |
+| Monitoring | Read per-container CPU, memory, block I/O, and process counts. The CPU chart displays available samples for the current container generation with a scale in percent of one CPU core. |
+| Settings | Switch between light and dark themes and inspect the local storage paths, supervisor socket, default OCI runtime, and cgroup availability. |
 
-Both commands use `$XDG_RUNTIME_DIR/ark.sock` by default. To select another endpoint, set `ARK_SOCKET` in both environments or pass the same `--socket /absolute/path/ark.sock` to both.
-
-## Inspect a Compose file
-
-After [building the Compose helper](compose.md), open the one-service Alpine Node.js fixture in the inspector.
+Open a Compose file directly with:
 
 ```sh
 ./ark ui --compose tests/fixtures/node-toolchain/compose.yaml
 ```
 
-The inspector reads the YAML and displays its services and image references. Click **Reload** or press Enter after editing the file.
+## Interaction
+
+Use **Refresh** to reread the supervisor and update the current page. Tab cycles through visible controls, Enter activates the focused control, and the wheel or paging buttons move through lists. Press Enter in the Compose path field to inspect the file. Escape or the window manager closes Ark without stopping any containers.
+
+Use **Settings** to change appearance for the current session. Set `ARK_UI_THEME=dark` before launching Ark to start in dark mode. The native presenter scales the logical workspace when resized. At smaller window sizes, text and controls scale with it. The current RuneScript presenter exposes keyboard and pointer input and does not provide a system accessibility tree or layout-size events to the application.
+
+Image browsing and YAML inspection are available while the supervisor is offline. Managed actions require the supervisor. Monitoring reports unavailable counters explicitly. It shows a refresh-based snapshot and the CPU history provided by the supervisor. Memory, I/O, and process counts are current samples. See [resource monitoring](../architecture/container-metrics.md) for delegation and sampling details.
 
 ## Module boundaries
 
-The container and image views live in `ui/container_inventory.rsc` and `ui/image_inventory.rsc`, with shared rows in `ui/inventory_view.rsc`. The dashboard layout lives in `ui/dashboard.rsc`, and `ui/glass.rsc` renders the azure backdrop and refractive Refresh button. The managed detail panel lives in `ui/container_details.rsc`. The desktop entry point handles window events and uses the lifecycle and telemetry client shared with the CLI.
+- `cli/ui.rsc` handles launcher arguments and `ui/desktop_app.rsc` owns the application shell, navigation, keyboard loop, and connection state.
+- `ui/theme.rsc`, `ui/components.rsc`, and `ui/table.rsc` own palettes, layout and typography, buttons and focus, and paginated inventory rows.
+- `ui/pages/` contains independent page modules. `ui/telemetry.rsc` renders the same real resource snapshot and CPU chart for details and monitoring.
+- Managed workloads use the existing client in `ipc/workloads.rsc`. Images and Compose YAML use the helper methods in `modules/compose/client.rsc`.
 
+UI/UX Pro Max guided the Overview, Containers, Images, and Monitoring pages, including the filters and chart annotations. Apple Design guided container details, Compose, Settings, the persistent sidebar, and destructive confirmations. Both tracks use the same layout, typography, controls, focus, and palette modules. The app uses a neutral Linux workspace with a blue selection accent, opaque content, and no decorative motion. [Apple HIG on layout](https://developer.apple.com/design/human-interface-guidelines/layout) · [Apple HIG on focus and selection](https://developer.apple.com/design/human-interface-guidelines/focus-and-selection)
 
-For an opt-in X11 integration test with the OpenGL VM and OCI helper built, run:
+## Verify on X11
 
 ```sh
 ARK_TEST_OCI=1 ARK_TEST_DESKTOP=1 python3 -B -m unittest discover -s tests/integration -p test_supervisor.py -k desktop

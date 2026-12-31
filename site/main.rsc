@@ -26,7 +26,7 @@ public Element App() {
                         <div class="hero-copy">
                             <p class="kicker"><span aria-hidden="true"></span> In development</p>
                             <h1 id="intro-title">A Linux<br /><em>container engine.</em></h1>
-                            <p class="hero-description">Run rootless containers in the foreground or under a persistent supervisor. Manage workloads and inspect their resource use from the desktop.</p>
+                            <p class="hero-description">Run rootless containers in the foreground or under a persistent supervisor. Manage workloads, cached images, and resource use in the desktop workspace.</p>
                             <a class="button" href="#quickstart">Get started <span aria-hidden="true">↓</span></a>
                         </div>
                     </div>
@@ -88,8 +88,8 @@ public Element App() {
                             </li>
                             <li>
                                 <code>ark ui</code>
-                                <h3>Desktop dashboard</h3>
-                                <p>Inspect containers and resource samples, start or stop workloads, and browse cached images.</p>
+                                <h3>Desktop workspace</h3>
+                                <p>Search and manage containers, inspect Compose projects, and chart available CPU history in light or dark mode.</p>
                                 <a class="text-link" href="./docs/guides/desktop.html">Desktop guide <span aria-hidden="true">↗</span></a>
                             </li>
                             <li>

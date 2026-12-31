@@ -346,46 +346,129 @@ class SupervisorRuntimeTest(SupervisorHarness, unittest.TestCase):
     def test_desktop_clients_refresh_start_stop_and_close_independently(self):
         from x11_driver import X11
 
+        # The image operations in this test must not prune the shared cache.
+        image_root = self.data / "ark/images"
+        image_root.unlink()
+        shutil.copytree(self.shared / "ark/images", image_root)
+        if os.environ.get("ARK_TEST_CGROUP_PARENT"):
+            self.env["ARK_CGROUP_PARENT"] = os.environ["ARK_TEST_CGROUP_PARENT"]
+        self.env["ARK_UI_THEME"] = "light"
         self.start()
-        identifier = self.call("create", "--name", "desktop-worker", IMAGE,
-                               "node", "-e", "process.on('SIGTERM',()=>process.exit(38));setInterval(()=>{},1000)")
-        with X11() as display:
-            windows = display.windows()
-            with subprocess.Popen([ARK, "ui"], env=self.env, stdout=subprocess.DEVNULL,
-                                  stderr=subprocess.PIPE) as desktop:
-                try:
-                    window = next(iter(eventually(lambda: display.windows() - windows, bool, timeout=12)))
-                    display.click(window, 870, 353)  # Inspect
-                    display.click(window, 170, 490)  # Start
-                    running = eventually(lambda: self.inspect(identifier), lambda row: row["status"] == "running")
-                    display.close(window)
-                    self.assertEqual(desktop.wait(timeout=12), 0)
-                finally:
-                    if desktop.poll() is None:
-                        desktop.terminate()
-                    _, errors = desktop.communicate(timeout=5)
-                self.assertEqual(errors, b"")
+        script = "process.on('SIGTERM',()=>process.exit(38));setInterval(()=>{},1000)"
+        identifier = self.call("create", "--name", "desktop-worker", IMAGE, "node", "-e", script)
 
+        with X11() as display:
+            def open_window(*args, title=b"Ark"):
+                previous = display.windows(title)
+                process = subprocess.Popen([ARK, "ui", *args], env=self.env, stdout=subprocess.DEVNULL,
+                                           stderr=subprocess.PIPE)
+                self.addCleanup(close_window, process)
+                window = next(iter(eventually(lambda: display.windows(title) - previous, bool, timeout=15)))
+                return process, window
+
+            def close_window(process, window=None):
+                if process.poll() is None:
+                    if window is None:
+                        process.terminate()
+                    else:
+                        display.close(window)
+                    process.wait(timeout=15)
+                _, errors = process.communicate(timeout=5)
+                if window is not None:
+                    self.assertEqual(process.returncode, 0, errors)
+                    self.assertEqual(errors, b"")
+
+            def click(window, x, y):
+                width, height = display.size(window)
+                display.click(window, round(x * width / 1120), round(y * height / 744))
+
+            def navigate(window, index, color=0xDEE9FA):
+                y = 120 + 47 * index
+                click(window, 70, y)
+                width, height = display.size(window)
+                eventually(lambda: display.pixel(window, round(148 * width / 1120), round(y * height / 744)),
+                           lambda pixel: pixel == color, timeout=15)
+
+            def command(window, x, y):
+                click(window, x, y)
+                # The software renderer presents after the page action returns.
+                time.sleep(1.5)
+
+            desktop, window = open_window()
+            navigate(window, 1)                     # Containers
+            eventually(lambda: display.pixel(window, 221, 237), lambda pixel: pixel == 0xFFFFFF)
+            click(window, 400, 151)                 # Search by name, ID, or image
+            display.key(window, "equal")
+            eventually(lambda: display.pixel(window, 221, 237), lambda pixel: pixel == 0xF6F8FB)
+            display.key(window, "BackSpace")
+            eventually(lambda: display.pixel(window, 221, 237), lambda pixel: pixel == 0xFFFFFF)
+            click(window, 947, 151)                 # Running filter hides the created workload
+            eventually(lambda: display.pixel(window, 221, 237), lambda pixel: pixel == 0xF6F8FB)
+            click(window, 864, 151)                 # All
+            eventually(lambda: display.pixel(window, 221, 237), lambda pixel: pixel == 0xFFFFFF)
+            command(window, 1041, 215)              # Inspect
+            command(window, 417, 150)               # Start
+            running = eventually(lambda: self.inspect(identifier), lambda row: row["status"] == "running")
+
+            navigate(window, 4)                     # Monitoring
+            command(window, 1041, 200)              # View a managed workload
+            close_window(desktop, window)
             recovered = self.inspect(identifier)
             self.assertEqual((recovered["status"], recovered["pid"]), ("running", running["pid"]))
-            with subprocess.Popen([ARK, "ui"], env=self.env, stdout=subprocess.DEVNULL,
-                                  stderr=subprocess.PIPE) as desktop:
-                try:
-                    window = next(iter(eventually(lambda: display.windows() - windows, bool, timeout=12)))
-                    display.click(window, 870, 48)   # Refresh
-                    display.click(window, 870, 353)  # Inspect
-                    display.click(window, 170, 490)  # Stop
-                    self.assertEqual(self.exited(identifier)["exitCode"], 38)
-                    display.click(window, 870, 48)   # Refresh terminal state
-                    display.click(window, 250, 490)  # Remove
-                    eventually(lambda: json.loads(self.call("ps")), lambda rows: rows == [])
-                    display.close(window)
-                    self.assertEqual(desktop.wait(timeout=12), 0)
-                finally:
-                    if desktop.poll() is None:
-                        desktop.terminate()
-                    _, errors = desktop.communicate(timeout=5)
-                self.assertEqual(errors, b"")
+
+            desktop, window = open_window()
+            navigate(window, 5)                     # Settings
+            display.key(window, "Tab")              # Visible keyboard focus on Overview
+            eventually(lambda: display.pixel(window, 18, 110), lambda pixel: pixel == 0x194A9E)
+            display.key(window, "Return")
+            eventually(lambda: display.pixel(window, 148, 120), lambda pixel: pixel == 0xDEE9FA)
+            navigate(window, 5)
+            click(window, 365, 203)                 # Dark theme
+            eventually(lambda: display.pixel(window, 600, 713), lambda pixel: pixel == 0x12171F)
+            display.resize(window, 900, 625)
+            eventually(lambda: display.size(window), lambda size: size == (900, 625))
+            navigate(window, 1, color=0x273953)
+            display.resize(window, 1120, 744)
+            eventually(lambda: display.size(window), lambda size: size == (1120, 744))
+            command(window, 1041, 215)              # Inspect
+            command(window, 527, 150)               # Restart
+            restarted = eventually(lambda: self.inspect(identifier),
+                                   lambda row: row["status"] == "running" and row["pid"] != running["pid"])
+            self.assertNotEqual(restarted["pid"], running["pid"])
+            time.sleep(0.5)                         # Allow Node to install its TERM handler
+            command(window, 417, 150)               # Stop
+            self.assertEqual(self.exited(identifier)["exitCode"], 38)
+            command(window, 1048, 42)               # Refresh terminal state
+            command(window, 527, 150)               # Remove
+            command(window, 418, 224)               # Confirm
+            eventually(lambda: json.loads(self.call("ps")), lambda rows: rows == [])
+
+            compose_file = self.directory / "desktop.yml"
+            compose_file.write_text(f"name: desktop-project\nservices:\n  worker:\n    image: {IMAGE}\n"
+                                    f"    command: {json.dumps(['node', '-e', script])}\n")
+            project_id = self.call("compose", "run", "-d", compose_file, "worker")
+            command(window, 1048, 42)               # Include the new workload in the inventory
+            navigate(window, 3, color=0x273953)      # Compose projects
+            command(window, 1041, 215)              # Project details
+            command(window, 427, 176)               # Stop managed
+            self.assertEqual(self.exited(project_id)["exitCode"], 38)
+            command(window, 427, 176)               # Start managed
+            eventually(lambda: self.inspect(project_id), lambda row: row["status"] == "running")
+
+            navigate(window, 2, color=0x273953)      # Images
+            command(window, 1041, 215)              # Image inspection
+            command(window, 412, 150)               # Remove reference
+            command(window, 404, 225)               # Confirm
+            eventually(lambda: json.loads(self.call("image", "ls")), lambda rows: rows == [])
+            command(window, 1043, 150)              # Prune cache
+            command(window, 404, 225)               # Confirm
+            blobs = self.data / "ark/images/v1/linux-amd64/blobs/sha256"
+            eventually(lambda: list(blobs.iterdir()), lambda files: files == [])
+            close_window(desktop, window)
+
+            desktop, window = open_window("--compose", compose_file, title=b"Ark Compose")
+            eventually(lambda: display.pixel(window, 148, 261), lambda pixel: pixel == 0xDEE9FA)
+            close_window(desktop, window)
 
     def test_recovery_preserves_in_flight_create_worker(self):
         real = shutil.which("crun")

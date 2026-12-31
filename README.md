@@ -54,11 +54,11 @@ See the [managed container guide](docs/guides/containers.md) for lifecycle behav
 
 Use `ark runtime smoke [--config FILE] ROOTFS COMMAND [ARG...]` to run a foreground fixture with `crun`. Ark generates a temporary OCI bundle with a user namespace and cleans it up after the runtime exits. The [runtime guide](docs/guides/runtime-smoke.md) includes a complete example.
 
-## Desktop dashboard
+## Desktop workspace
 
-Run `./ark ui` from an X11 or XWayland session with an OpenGL-enabled RuneScript build on your `PATH`. The Containers view shows managed and foreground containers. Inspect a managed row for lifecycle controls, exit status and resource samples when the host delegates cgroups. Switch to **Images** to see locally cached image references. Click **Refresh** or press Enter to update the current view.
+Run `./ark ui` from X11 or XWayland with an OpenGL-enabled RuneScript build. The workspace includes an overview, searchable containers, image management, Compose, monitoring, and settings. Inspect managed containers for lifecycle controls, exit information, and cgroup samples when the host delegates controllers. Use **Refresh** to update the current view.
 
-The dashboard uses the same socket as `ark ping`. You can also launch it with `./ark ui --socket /absolute/path/ark.sock`. See the [desktop guide](docs/guides/desktop.md) for the RuneScript build command and a two-terminal example.
+The workspace uses the same socket as `ark ping`. You can also launch it with `./ark ui --socket /absolute/path/ark.sock`. See the [desktop guide](docs/guides/desktop.md) for build instructions, keyboard navigation, and light and dark appearance.
 
 ## Docker Compose
 
